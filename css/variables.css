@@ -1,0 +1,75 @@
+/**
+ * SpeakSmart - Design System CSS Variables
+ * Strict adherence to palette, typography, and accessibility guidelines.
+ */
+
+:root {
+  /* Brand Palette */
+  --color-navy: #0B2545;
+  --color-navy-dark: #07192f;
+  --color-navy-light: #133966;
+  
+  --color-green: #12A06B;
+  --color-green-hover: #0e8557;
+  --color-green-light: #e6f6f0;
+  
+  --color-amber: #F4B63F;
+  --color-amber-hover: #dfa02b;
+  --color-amber-light: #fef7ec;
+  
+  --color-bg: #F4F8F7;
+  --color-card: #FFFFFF;
+  --color-card-border: #E2ECE9;
+  
+  --color-text-main: #0B2545;
+  --color-text-muted: #4A5D73;
+  --color-text-light: #7E90A3;
+  
+  --color-danger: #D9383A;
+  --color-danger-light: #FDE8E8;
+
+  /* Typography */
+  --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
+  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  
+  --text-xs: 0.75rem;    /* 12px */
+  --text-sm: 0.875rem;   /* 14px */
+  --text-base: 1rem;     /* 16px - Minimum requirement for body */
+  --text-lg: 1.125rem;   /* 18px */
+  --text-xl: 1.25rem;    /* 20px */
+  --text-2xl: 1.5rem;    /* 24px */
+  --text-3xl: 1.875rem;  /* 30px */
+  --text-4xl: 2.25rem;   /* 36px */
+
+  /* Touch & Layout Targets */
+  --touch-target-min: 44px; /* Tap targets 44px minimum */
+  
+  /* Radii */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 24px;
+  --radius-full: 9999px;
+
+  /* Elevation Shadows */
+  --shadow-sm: 0 2px 8px rgba(11, 37, 69, 0.04);
+  --shadow-md: 0 4px 18px rgba(11, 37, 69, 0.08);
+  --shadow-lg: 0 10px 30px rgba(11, 37, 69, 0.12);
+  --shadow-hero: 0 16px 40px rgba(11, 37, 69, 0.16);
+
+  /* Transitions */
+  --transition-fast: 150ms ease;
+  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+
+  /* Spacing */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.25rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-10: 2.5rem;
+  --space-12: 3rem;
+}

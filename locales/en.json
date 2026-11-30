@@ -1,0 +1,177 @@
+{
+  "app": {
+    "name": "SpeakSmart",
+    "tagline": "Your AI English coach",
+    "description": "Speak English confidently with real-time 1-on-1 AI voice coaching tailored to Indian learners."
+  },
+  "nav": {
+    "home": "Home",
+    "practice": "Practice",
+    "tracker": "Tracker",
+    "profile": "Profile"
+  },
+  "intro": {
+    "welcome": "Welcome to SpeakSmart",
+    "headline": "Overcome fear. Speak fluent English with AI.",
+    "subtext": "Practice real conversations, prepare for job interviews, fix pronunciation, and ask doubts in your own native language.",
+    "getStarted": "Get Started",
+    "featuresBadge": "Designed for Indian Learners"
+  },
+  "langPicker": {
+    "title": "I want to learn English from",
+    "subtitle": "Choose your native language. All UI, coach guidance, and explanations will appear in this language.",
+    "confirm": "Continue with",
+    "change": "Switch Native Language"
+  },
+  "levelTest": {
+    "title": "Quick English Level Assessment",
+    "subtitle": "Answer 5 quick questions to determine your starting level. Explanations will appear in your native language.",
+    "question": "Question",
+    "of": "of",
+    "next": "Next Question",
+    "finish": "View My Level",
+    "explanation": "Why this is correct:",
+    "resultTitle": "Your Assessed Level:",
+    "startJourney": "Start Personalized Practice",
+    "retake": "Retake Level Test",
+    "levels": {
+      "beginner": {
+        "title": "Beginner",
+        "desc": "Great start! We will focus on everyday simple vocabulary, confidence building, and speaking sentences naturally."
+      },
+      "basic": {
+        "title": "Basic",
+        "desc": "Good foundation! We will help you improve grammar accuracy, expand vocabulary, and speak with better fluency."
+      },
+      "intermediate": {
+        "title": "Intermediate",
+        "desc": "Impressive! We will polish professional workplace communication, interview readiness, and native-like rhythm."
+      }
+    }
+  },
+  "home": {
+    "greeting": "Namaste! Ready to speak today?",
+    "levelBadge": "Level",
+    "streakDays": "day streak",
+    "todayGoal": "Daily Goal",
+    "cards": {
+      "coachEnglish": {
+        "tag": "HERO FEATURE",
+        "title": "AI Coach (English Only)",
+        "desc": "Immerse yourself in a natural 1-on-1 voice conversation in English. Get instant feedback on grammar and pronunciation.",
+        "btn": "Start Speaking"
+      },
+      "coachBilingual": {
+        "tag": "BILINGUAL COMFORT",
+        "title": "AI Coach (Bilingual Support)",
+        "desc": "Stuck? Speak or type in your native language. The coach translates it to English and explains concepts smoothly.",
+        "btn": "Practice Bilingually"
+      },
+      "interview": {
+        "tag": "CAREER BOOST",
+        "title": "Job Interview Practice",
+        "desc": "Practice simulated interviews for IT, BPO, Banking, Sales & Teaching. Receive a comprehensive HR feedback report.",
+        "btn": "Select Industry"
+      },
+      "pronunciation": {
+        "tag": "ACCENT & CLARITY",
+        "title": "Pronunciation Corrector",
+        "desc": "Speak target sentences aloud. Receive instant estimated accuracy scoring and phonetic tips.",
+        "btn": "Check Pronunciation"
+      },
+      "doubtSolver": {
+        "tag": "INSTANT CLARITY",
+        "title": "Doubt Solver",
+        "desc": "Ask any grammar, translation, or vocabulary questions in your native language or Hinglish.",
+        "btn": "Ask a Doubt"
+      },
+      "tracker": {
+        "tag": "YOUR PROGRESS",
+        "title": "Tracker & Daily Tasks",
+        "desc": "View your practice minutes, vocabulary vault, streak records, and daily speaking challenges.",
+        "btn": "View Progress"
+      }
+    }
+  },
+  "coach": {
+    "englishTitle": "1-on-1 AI Voice Coach (English)",
+    "bilingualTitle": "Bilingual AI Voice Coach",
+    "statusIdle": "Tap the mic and speak in English...",
+    "statusListening": "Listening... Speak clearly into your mic",
+    "statusProcessing": "AI Coach is thinking...",
+    "statusSpeaking": "AI Coach is speaking...",
+    "micPermission": "Microphone permission required for speech.",
+    "grantMic": "Allow Microphone",
+    "typePlaceholder": "Or type your message here in English...",
+    "bilingualTypePlaceholder": "Type in English or your native language...",
+    "send": "Send",
+    "endCall": "End Session",
+    "feedbackTitle": "Coach Feedback & Corrections",
+    "correction": "Grammar Correction",
+    "pronunciation": "Pronunciation Tip",
+    "betterSentence": "Better Way to Say This",
+    "savedWord": "New Word Saved",
+    "translation": "English Translation",
+    "nativeExplanation": "Native Explanation",
+    "mute": "Mute Voice",
+    "unmute": "Enable Voice",
+    "retry": "Try Again"
+  },
+  "interview": {
+    "title": "Job Interview Simulation",
+    "chooseIndustry": "Choose your target industry:",
+    "questionNum": "Question",
+    "tips": "Interview Tip",
+    "finishBtn": "End & View Evaluation Report",
+    "reportTitle": "Interview Performance Report",
+    "strengths": "Key Strengths Demonstrated",
+    "fixes": "Recommended Fixes & Improvements",
+    "readiness": "Interview Readiness Score"
+  },
+  "pronounce": {
+    "title": "Pronunciation Corrector",
+    "subtitle": "Listen to the sentence, then press the mic and speak it clearly.",
+    "listenTarget": "Listen to Native Audio",
+    "speakBtn": "Tap & Speak Sentence",
+    "scoreLabel": "Estimated Accuracy Score",
+    "scoreNote": "Score is estimated via speech recognition phonetic comparison and AI review.",
+    "tips": "Pronunciation & Mouth Movement Tips",
+    "nextSentence": "Next Practice Sentence"
+  },
+  "doubt": {
+    "title": "Grammar & Doubt Solver",
+    "subtitle": "Ask anything! You can type in your native language, English, or mixed Hinglish.",
+    "placeholder": "e.g., When should I use 'since' vs 'for'?",
+    "sampleQuestions": "Try asking:"
+  },
+  "tracker": {
+    "title": "Learning Tracker & Daily Tasks",
+    "streak": "Day Streak",
+    "minutesSpoken": "Minutes Spoken",
+    "wordsLearned": "Words Saved",
+    "dailyTasks": "Daily Speaking Tasks",
+    "addTask": "Add Custom Task",
+    "taskName": "Task description...",
+    "vocabVault": "Saved Vocabulary Vault",
+    "noVocab": "No words saved yet. Practice with the AI coach to automatically save new vocabulary!",
+    "mistakesVault": "Past Mistakes & Corrections"
+  },
+  "profile": {
+    "title": "Learner Profile & Settings",
+    "currentLanguage": "Current Native Language",
+    "changeLang": "Change Language",
+    "currentLevel": "Current English Level",
+    "retakeTest": "Retake Level Test",
+    "statsOverview": "All-Time Practice Stats",
+    "developerSettings": "AI Model & Netlify Settings",
+    "apiKeyNote": "Gemini API key is held securely by the Netlify serverless function. If running offline or in standalone preview, you can test with an optional direct key here:",
+    "apiKeyPlaceholder": "Optional Gemini API Key for local testing",
+    "saveKey": "Save Local Key"
+  },
+  "errors": {
+    "aiUnavailable": "AI service is currently unavailable. Please check your connection or Netlify setup and try again.",
+    "speechUnsupported": "Your browser does not fully support the Web Speech API. For the best voice experience, please use Google Chrome or Microsoft Edge.",
+    "micDenied": "Microphone access was denied. Please allow microphone permissions in your browser bar to enable voice coaching.",
+    "offlineNotice": "Offline Mode: Voice recognition is limited without an internet connection."
+  }
+}

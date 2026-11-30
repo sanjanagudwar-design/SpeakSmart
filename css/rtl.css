@@ -1,0 +1,62 @@
+/**
+ * SpeakSmart - Right-to-Left (RTL) Stylesheet for Urdu
+ * Enforces logical properties, font family adjustments, and mirroring.
+ */
+
+[dir="rtl"], .rtl-layout {
+  direction: rtl;
+  text-align: right;
+}
+
+[dir="rtl"] body,
+.rtl-layout body {
+  font-family: 'Noto Nastaliq Urdu', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+[dir="rtl"] .serif-heading,
+[dir="rtl"] h1,
+[dir="rtl"] h2,
+[dir="rtl"] h3,
+[dir="rtl"] h4 {
+  font-family: 'Noto Nastaliq Urdu', 'Playfair Display', serif;
+  line-height: 1.6;
+}
+
+/* Sidebar and Navigation Alignment */
+[dir="rtl"] .desktop-sidebar {
+  border-inline-end: none;
+  border-inline-start: 1px solid var(--color-card-border);
+}
+
+[dir="rtl"] .sidebar-link {
+  text-align: start;
+}
+
+/* Chat Bubbles */
+[dir="rtl"] .chat-bubble-ai {
+  border-bottom-left-radius: var(--radius-lg);
+  border-bottom-right-radius: 2px;
+}
+
+[dir="rtl"] .chat-bubble-user {
+  border-bottom-right-radius: var(--radius-lg);
+  border-bottom-left-radius: 2px;
+}
+
+/* Explanation Border */
+[dir="rtl"] .explanation-card {
+  border-inline-start: 4px solid var(--color-green);
+  border-inline-end: none;
+  border-radius: var(--radius-md) 0 0 var(--radius-md);
+}
+
+/* Feedback icon boxes */
+[dir="rtl"] .feedback-item {
+  text-align: start;
+}
+
+/* Inputs and Forms */
+[dir="rtl"] input,
+[dir="rtl"] textarea {
+  text-align: right;
+}

@@ -1,0 +1,318 @@
+/**
+ * SpeakSmart - AI Gateway Module (Google Gemini)
+ * Communicates with the Netlify serverless function.
+ * Enforces structured feedback: One correction, one pronunciation tip,
+ * one better sentence, and one vocabulary word saved.
+ */
+
+import { APP_CONFIG } from './config.js';
+import { storage } from './storage.js';
+
+class AiService {
+  constructor() {
+    this.endpoint = APP_CONFIG.apiEndpoint;
+  }
+
+  async callGemini({ contents, systemInstruction, temperature = 0.7 }) {
+    const localKey = storage.get().settings.localApiKey;
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+
+    if (localKey) {
+      headers['x-gemini-api-key'] = localKey;
+    }
+
+    let response;
+    try {
+      response = await fetch(this.endpoint, {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          contents,
+          systemInstruction,
+          generationConfig: {
+            temperature,
+            maxOutputTokens: 1000
+          }
+        })
+      });
+    } catch (networkErr) {
+      throw new Error('AI service network connection failed. Please check your internet connection.');
+    }
+
+    if (!response.ok) {
+      let errMsg = 'AI is unavailable, try again.';
+      try {
+        const errJson = await response.json();
+        if (errJson.code === 'MISSING_API_KEY') {
+          errMsg = 'AI Key not configured on server. Please add GEMINI_API_KEY to your Netlify Environment Variables or configure a local testing key in your Profile.';
+        } else if (errJson.error) {
+          errMsg = errJson.error;
+        }
+      } catch (e) {
+        // use default errMsg
+      }
+      throw new Error(errMsg);
+    }
+
+    const data = await response.json();
+    return data.text || '';
+  }
+
+  /**
+   * AI Coach (English Only) Turn
+   * Returns: { reply, feedback: { correction, pronunciationTip, betterSentence, vocabWord: { word, meaning, nativeMeaning, example } } }
+   */
+  async coachEnglishTurn({ userMessage, history = [], nativeLanguage = 'Hindi', level = 'Basic' }) {
+    const systemInstruction = `You are "SpeakSmart AI Coach", a warm, encouraging, 1-on-1 English speaking mentor for Indian learners.
+Learner level: ${level}.
+Learner's native language: ${nativeLanguage}.
+
+CRITICAL INSTRUCTIONS:
+1. Respond to the user's conversation naturally in English. Keep the conversational reply concise (2-3 sentences), engaging, and ask a relevant follow-up question to keep the user speaking.
+2. Provide structured coaching feedback in EXACTLY this JSON format at the end.
+Feedback MUST contain:
+- one specific grammar or vocabulary correction (or praise if flawless).
+- one pronunciation tip suited for Indian speakers (e.g. 'v' vs 'w', 'th' sound, silent letters, syllable stress).
+- one better or more natural sentence the user could have said.
+- one new vocabulary word relevant to the context with its English meaning and ${nativeLanguage} translation.
+
+Your response MUST be valid JSON formatted with no markdown fences, matching this structure:
+{
+  "reply": "Conversational reply in English to keep the dialogue flowing",
+  "feedback": {
+    "correction": "One concise grammar correction explained clearly in ${nativeLanguage}",
+    "pronunciationTip": "One short pronunciation tip in ${nativeLanguage} for Indian speakers",
+    "betterSentence": "One more natural, polished sentence in English",
+    "vocabWord": {
+      "word": "Target English Word",
+      "meaning": "Clear English meaning",
+      "nativeMeaning": "Meaning translated into ${nativeLanguage}",
+      "example": "Natural example sentence using the word"
+    }
+  }
+}`;
+
+    // Convert history into Gemini contents format
+    const contents = [];
+    history.slice(-8).forEach(msg => {
+      contents.push({
+        role: msg.sender === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.text }]
+      });
+    });
+    contents.push({
+      role: 'user',
+      parts: [{ text: userMessage }]
+    });
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
+   * Bilingual AI Coach Turn
+   * If the user speaks/types in native language or English:
+   * Returns: { reply, translationToEnglish, explanationInNative, feedback: {...} }
+   */
+  async coachBilingualTurn({ userMessage, history = [], nativeLanguage = 'Hindi', level = 'Basic' }) {
+    const systemInstruction = `You are "SpeakSmart Bilingual AI Coach" for Indian learners.
+Learner level: ${level}.
+Learner's native language: ${nativeLanguage}.
+
+CRITICAL INSTRUCTIONS:
+1. The learner may speak or type in English, ${nativeLanguage}, or mixed Hinglish.
+2. Always produce an English conversational reply to practice listening.
+3. If the user used ${nativeLanguage} or mixed language, provide the exact English translation of what they meant to say so they learn how to express it in English.
+4. Explain the key concepts and tips in ${nativeLanguage} for clear understanding.
+5. Provide the mandatory structured feedback.
+
+Return ONLY a valid JSON object matching this schema:
+{
+  "reply": "Conversational response in English",
+  "nativeExplanation": "Friendly explanation and guidance in ${nativeLanguage}",
+  "userTranslation": "How to say the user's input in fluent natural English (or null if user already spoke full natural English)",
+  "feedback": {
+    "correction": "One concise grammar or phrasing correction explained in ${nativeLanguage}",
+    "pronunciationTip": "One pronunciation tip in ${nativeLanguage}",
+    "betterSentence": "One better alternative sentence in English",
+    "vocabWord": {
+      "word": "Target English Word",
+      "meaning": "English meaning",
+      "nativeMeaning": "Meaning in ${nativeLanguage}",
+      "example": "Example sentence in English"
+    }
+  }
+}`;
+
+    const contents = [];
+    history.slice(-8).forEach(msg => {
+      contents.push({
+        role: msg.sender === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.text }]
+      });
+    });
+    contents.push({
+      role: 'user',
+      parts: [{ text: userMessage }]
+    });
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
+   * Job Interview Practice Turn
+   */
+  async interviewTurn({ industry, questionNumber, userMessage, history = [], nativeLanguage = 'Hindi' }) {
+    const systemInstruction = `You are a professional HR Interviewer at a top company in India conducting an interview for the "${industry}" sector.
+Native language for tips: ${nativeLanguage}.
+Current question index: ${questionNumber}.
+
+INSTRUCTIONS:
+1. Evaluate the candidate's response.
+2. Give a brief, constructive tip in ${nativeLanguage} for improving their answer (clarity, structure, STAR method).
+3. If not at the final question, ask the next realistic interview question in English.
+4. If at the end or if the user requests summary, provide a final assessment.
+
+Return ONLY a valid JSON object:
+{
+  "acknowledgment": "Professional reaction to candidate's answer in English",
+  "tip": "Constructive HR tip on this answer explained in ${nativeLanguage}",
+  "nextQuestion": "The next interview question in English (or null if interview complete)",
+  "isFinished": ${questionNumber >= 4}
+}`;
+
+    const contents = [];
+    history.slice(-6).forEach(msg => {
+      contents.push({
+        role: msg.sender === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.text }]
+      });
+    });
+    contents.push({
+      role: 'user',
+      parts: [{ text: userMessage }]
+    });
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
+   * Final Interview Performance Report
+   */
+  async generateInterviewReport({ industry, transcript, nativeLanguage = 'Hindi' }) {
+    const systemInstruction = `You are an expert HR evaluation panelist in India.
+Analyze the following mock interview transcript for the "${industry}" industry.
+Candidate's native language: ${nativeLanguage}.
+
+Generate a comprehensive performance report with:
+1. Overall readiness score out of 100.
+2. 3 key strengths demonstrated.
+3. 3 specific recommended fixes / improvements explained in ${nativeLanguage}.
+4. Final encouraging verdict.
+
+Return ONLY valid JSON:
+{
+  "readinessScore": 82,
+  "strengths": ["Clear communication of past projects", "Good positive attitude", "Relevant industry terms used"],
+  "fixes": ["Avoid starting answers with 'basically' or 'actually'", "Use the STAR technique (Situation, Task, Action, Result) for behavioral questions", "Maintain steady speaking pace without trailing off"],
+  "verdict": "Encouraging final summary in English and ${nativeLanguage}"
+}`;
+
+    const contents = [{
+      role: 'user',
+      parts: [{ text: `Interview Transcript:\n${JSON.stringify(transcript, null, 2)}` }]
+    }];
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
+   * Pronunciation Feedback & Tips
+   */
+  async evaluatePronunciation({ targetSentence, userTranscript, phoneticScore, nativeLanguage = 'Hindi' }) {
+    const systemInstruction = `You are a speech therapist and English pronunciation coach for Indian speakers.
+Native language: ${nativeLanguage}.
+Target sentence: "${targetSentence}"
+Spoken transcript captured: "${userTranscript}"
+Phonetic similarity estimate: ${phoneticScore}%
+
+Evaluate where the speaker likely struggled (e.g. vowel elongation, aspirated consonants, syllable stress, th vs d/t, w vs v).
+Explain tips in ${nativeLanguage} on how to position mouth/tongue.
+
+Return ONLY valid JSON:
+{
+  "estimatedScore": ${phoneticScore},
+  "feedback": "Short feedback on clarity and rhythm in English",
+  "tips": "Specific mouth movement and pronunciation advice in ${nativeLanguage}",
+  "problemWords": ["Word1", "Word2"]
+}`;
+
+    const contents = [{
+      role: 'user',
+      parts: [{ text: `Evaluate this pronunciation attempt.` }]
+    }];
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
+   * Doubt Solver (Grammar, Hinglish, Vocabulary)
+   */
+  async solveDoubt({ question, nativeLanguage = 'Hindi' }) {
+    const systemInstruction = `You are "SpeakSmart Doubt Solver", an expert English teacher for Indian students.
+The student will ask questions in English, their native language (${nativeLanguage}), or Hinglish.
+Explain concepts clearly, simply, with Indian everyday examples. Use ${nativeLanguage} for clear explanations and provide crisp English sentences.
+
+Return ONLY valid JSON:
+{
+  "directAnswer": "Clear, direct answer in ${nativeLanguage}",
+  "englishExamples": [
+    { "sentence": "Example sentence 1", "meaning": "Meaning in ${nativeLanguage}" },
+    { "sentence": "Example sentence 2", "meaning": "Meaning in ${nativeLanguage}" }
+  ],
+  "commonMistake": "A common mistake Indian learners make with this rule and how to avoid it",
+  "proTip": "A memorable rule of thumb or memory trick"
+}`;
+
+    const contents = [{
+      role: 'user',
+      parts: [{ text: question }]
+    }];
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  cleanAndParseJson(text) {
+    if (!text) throw new Error('Empty response from AI.');
+    let clean = text.trim();
+    // Remove markdown code block fences if present
+    if (clean.startsWith('```')) {
+      clean = clean.replace(/^```(?:json)?\n?/, '').replace(/\n?```$/, '');
+    }
+    clean = clean.trim();
+    try {
+      return JSON.parse(clean);
+    } catch (err) {
+      console.error('Failed to parse AI JSON response:', clean);
+      // Attempt to extract the first JSON object inside the text
+      const match = clean.match(/\{[\s\S]*\}/);
+      if (match) {
+        try {
+          return JSON.parse(match[0]);
+        } catch (e2) {
+          // ignore
+        }
+      }
+      throw new Error('AI returned an unexpected format. Please try again.');
+    }
+  }
+}
+
+export const ai = new AiService();
