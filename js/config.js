@@ -13,13 +13,25 @@ export const APP_CONFIG = {
   tagline: 'Your AI English coach',
   description: 'Master spoken English with 1-on-1 AI voice coaching explained in your own native language.',
 
-  // SVG Bridge Logo: native language bridge to English
-  logoSvg: `<svg viewBox="0 0 56 56" class="brand-logo-svg" role="img" aria-label="SpeakSmart Logo">
-    <rect width="56" height="56" rx="14" fill="#0B2545"/>
-    <circle cx="28" cy="16" r="6" fill="#F4B63F"/>
-    <path d="M6 46 Q28 22 50 46" stroke="#12A06B" stroke-width="4" stroke-linecap="round" fill="none"/>
-    <path d="M4 47 L52 47" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
-    <path d="M28 34 L28 47" stroke="#12A06B" stroke-width="3" stroke-linecap="round"/>
+  // Official Overlapping Speech Bubbles Logo:
+  // Green bubble with mic (your voice & native language) overlapping Orange bubble with 'A' (English).
+  logoSvg: `<svg viewBox="0 0 76 56" class="brand-logo-svg" role="img" aria-label="SpeakSmart Logo">
+    <!-- Green Speech Bubble (Your Voice & Native Language) -->
+    <g class="logo-bubble-green">
+      <path d="M 6 8 C 6 3.6 9.6 0 14 0 L 42 0 C 46.4 0 50 3.6 50 8 L 50 28 C 50 32.4 46.4 36 42 36 L 16 36 L 8 43 L 9.5 36 C 7.3 36 6 34.2 6 32 Z" fill="#12A06B"/>
+      <!-- Crisp White Microphone Icon -->
+      <rect x="25" y="8" width="6" height="11" rx="3" fill="#FFFFFF"/>
+      <path d="M 21.5 14.5 C 21.5 18.2 24.4 21 28 21 C 31.6 21 34.5 18.2 34.5 14.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+      <line x1="28" y1="21" x2="28" y2="26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+      <line x1="24" y1="26" x2="32" y2="26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+    </g>
+
+    <!-- Orange Speech Bubble with 'A' (English Goal) overlapping front-right -->
+    <g class="logo-bubble-orange">
+      <path d="M 28 17 C 28 12.6 31.6 9 36 9 L 66 9 C 70.4 9 74 12.6 74 17 L 74 37 C 74 41.4 70.4 45 66 45 L 61 45 L 63 52 L 53 45 L 36 45 C 31.6 45 28 41.4 28 37 Z" fill="#F4B63F"/>
+      <!-- Bold Serif Letter 'A' in Navy -->
+      <text x="51" y="37" font-family="'Playfair Display', Georgia, serif" font-weight="900" font-size="22" fill="#0B2545" text-anchor="middle">A</text>
+    </g>
   </svg>`,
 
   // Supported native languages (extensible)

@@ -11,11 +11,11 @@ export function renderSplash(router) {
   container.className = 'splash-view';
 
   container.innerHTML = `
-    <div class="splash-logo-wrap">
+    <div class="splash-logo-wrap" style="width: 120px; height: 88px;">
       ${APP_CONFIG.logoSvg}
     </div>
     <h1 class="splash-title">
-      <span style="color: #ffffff;">${APP_CONFIG.nameWordmark.first}</span><span style="color: var(--color-green);">${APP_CONFIG.nameWordmark.second}</span>
+      <span style="color: #ffffff;">${APP_CONFIG.nameWordmark.first}</span><span style="color: var(--color-amber);">${APP_CONFIG.nameWordmark.second}</span>
     </h1>
     <p class="splash-tagline">${APP_CONFIG.tagline}</p>
   `;
