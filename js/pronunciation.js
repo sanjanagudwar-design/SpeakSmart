@@ -10,10 +10,16 @@ export const PRACTICE_SENTENCES = [
     category: 'V vs W Contrast',
     sentence: 'We will visit the very wonderful water valley on Wednesday.',
     focusSound: 'Difference between /v/ (teeth touch lip) and /w/ (rounded lips)',
+    stressGuides: [
+      { word: 'visit', syllables: 'VI-zit' },
+      { word: 'wonderful', syllables: 'WON-der-ful' },
+      { word: 'Wednesday', syllables: 'WENZ-day (silent d)' }
+    ],
     nativeTipGuide: {
       hi: "'V' बोलते समय ऊपर के दांत नीचे के होंठ को छूते हैं, जबकि 'W' में होंठ गोल (O आकार) होते हैं।",
       mr: "'V' उच्चारताना वरचे दात खालच्या ओठांना टेकतात, तर 'W' उच्चारताना ओठ गोल होतात.",
       ur: "'V' ادا کرتے وقت اوپر کے دانت نچلے ہونٹ کو چھوتے ہیں، جبکہ 'W' میں ہونٹ گول ہوتے ہیں۔",
+      pa: "'V' ਬੋਲਦੇ ਸਮੇਂ ਉੱਪਰਲੇ ਦੰਦ ਹੇਠਲੇ ਬੁੱਲ੍ਹ ਨੂੰ ਛੂਹੰਦੇ ਹਨ, ਜਦਕਿ 'W' ਵਿੱਚ ਬੁੱਲ੍ਹ ਗੋਲ ਹੁੰਦੇ ਹਨ।",
       te: "'V' పలికేటప్పుడు పై పళ్ళు క్రింది పెదవిని తాకాలి, 'W' పలికేటప్పుడు పెదవులు గుండ్రంగా ఉండాలి.",
       ta: "'V' உச்சரிக்கும் போது மேல் பற்கள் கீழ் உதட்டைத் தொட வேண்டும், 'W' உச்சரிக்கும் போது உதடுகள் வட்டமாக வேண்டும்.",
       bn: "'V' বলার সময় উপরের দাঁত নিচের ঠোঁট স্পর্শ করে, আর 'W' তে ঠোঁট গোলাকার হয়।"
@@ -24,10 +30,15 @@ export const PRACTICE_SENTENCES = [
     category: 'TH Sound (/θ/ and /ð/)',
     sentence: 'Thank you for thinking through three thoughtful thoughts.',
     focusSound: 'Unvoiced /θ/ sound (tongue tip lightly between front teeth)',
+    stressGuides: [
+      { word: 'thinking', syllables: 'THING-king' },
+      { word: 'thoughtful', syllables: 'THOT-ful' }
+    ],
     nativeTipGuide: {
       hi: "'Th' को साधारण 'थ' या 'ट' की तरह न बोलें। जीभ की नोक को दोनों दांतों के बीच हल्का बाहर निकालें।",
       mr: "'Th' चा उच्चार साधा 'थ' करू नका, जिभेचे टोक हलकेच दोन्ही दातांच्या मध्ये ठेवा.",
-      ur: "'Th' کو سادہ 'تھ' نہ بولیں، زبان کی نوک سامنے والے دانਤوں کے درمیان ہلکی باہر رکھیں۔",
+      ur: "'Th' کو سادہ 'تھ' نہ بولیں، زبان کی نوک سامنے والے دانتوں کے درمیان ہلکی باہر رکھیں۔",
+      pa: "'Th' ਨੂੰ ਆਮ 'ਥ' ਵਾਂਗ ਨਾ ਬੋਲੋ, ਜੀਭ ਦੀ ਨੋਕ ਨੂੰ ਦੰਦਾਂ ਦੇ ਵਿਚਕਾਰ ਹਲਕਾ ਜਿਹਾ ਰੱਖੋ।",
       te: "'Th' ని సాధారణ 'థ' లాగా కాకుండా, నాలుక చివరను రెండు పళ్ళ మధ్య కొద్దిగా ఉంచి పలకాలి.",
       ta: "'Th' ஐ வெறும் 'த' என உச்சரிக்காமல், நாக்கின் நுனியை பற்களுக்கு இடையில் லேசாக வைக்கவும்.",
       bn: "'Th' কে সাধারণ 'থ' নয়, জিভের ডগা হালকাভাবে দাঁতের মাঝে রেখে উচ্চারণ করুন।"
@@ -38,10 +49,16 @@ export const PRACTICE_SENTENCES = [
     category: 'SH vs S Clarity',
     sentence: 'She sells seashells by the sunny seashore smoothly.',
     focusSound: 'Contrast between /ʃ/ (hushing sound) and /s/ (sharp hiss)',
+    stressGuides: [
+      { word: 'seashells', syllables: 'SEE-shellz' },
+      { word: 'seashore', syllables: 'SEE-shor' },
+      { word: 'smoothly', syllables: 'SMOOTH-lee' }
+    ],
     nativeTipGuide: {
       hi: "'Sh' (श) और 'S' (स) का साफ़ अंतर रखें। 'Sh' में होंठ आगे आते हैं, 'S' में दांत पास रहते हैं।",
       mr: "'Sh' (श) आणि 'S' (स) यात गल्लत करू नका. 'Sh' मध्ये हवा तोंडातून पसरून बाहेर पडते.",
       ur: "'Sh' (ش) اور 'S' (س) میں واضح فرق رکھیں۔",
+      pa: "'Sh' (ਸ਼) ਅਤੇ 'S' (ਸ) ਵਿੱਚ ਸਾਫ਼ ਫ਼ਰਕ ਰੱਖੋ।",
       te: "'Sh' మరియు 'S' ధ్వనుల మధ్య స్పష్టమైన తేడా పాటించండి.",
       ta: "'Sh' மற்றும் 'S' இடையே தெளிவான வேறுபாட்டைப் பராமரிக்கவும்.",
       bn: "'Sh' এবং 'S' এর মাঝে সঠিক পার্থক্য বজায় রাখুন।"
@@ -52,10 +69,16 @@ export const PRACTICE_SENTENCES = [
     category: 'Professional Workplace Rhythm',
     sentence: 'I would appreciate the opportunity to discuss this project in detail.',
     focusSound: 'Connected speech and syllable stress on "appreciate" and "opportunity"',
+    stressGuides: [
+      { word: 'appreciate', syllables: 'uh-PREE-shee-ayt' },
+      { word: 'opportunity', syllables: 'op-er-TOO-ni-tee' },
+      { word: 'detail', syllables: 'DEE-tayl' }
+    ],
     nativeTipGuide: {
-      hi: "'Opportunity' में 'tu' को ज़ोर दें। हर शब्द को अलग-अलग बोलने के बजाय लय (rhythm) में बोलें।",
-      mr: "शब्दांवर योग्य भर (stress) द्या आणि सलग लयीत बोला.",
+      hi: "'Opportunity' में 'TOO' पर ज़ोर दें और 'appreciate' में 'PREE' को उभारें।",
+      mr: "'Opportunity' मध्ये 'TOO' वर आणि 'appreciate' मध्ये 'PREE' वर योग्य भर (stress) द्या.",
       ur: "الفاظ پر مناسب دباؤ (stress) ڈالیں اور روانی سے بولیں۔",
+      pa: "'Opportunity' ਵਿੱਚ 'TOO' ਉੱਤੇ ਜ਼ੋਰ ਦਿਓ ਅਤੇ ਲਗਾਤਾਰ ਤਾਲ ਵਿੱਚ ਬੋਲੋ।",
       te: "వాక్యాన్ని ముక్కలు ముక్కలుగా కాకుండా సహజమైన రిథమ్‌తో పలకండి.",
       ta: "சொற்களை தனித்தனியாக பிரிக்காமல் இயற்கையான ஓட்டத்துடன் பேசவும்.",
       bn: "প্রতিটি শব্দের ছন্দ ও শ্বাসাঘাত (stress) বজায় রেখে বলুন।"

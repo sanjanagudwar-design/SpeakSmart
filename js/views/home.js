@@ -122,15 +122,16 @@ export function renderHome(router) {
               ${i18n.t('home.cards.coachEnglish.desc', 'Immerse yourself in a natural 1-on-1 voice conversation in English. Get instant feedback on grammar and pronunciation.')}
             </p>
 
-            <!-- Quick Topic Starters -->
+            <!-- Real-Life Indian Scenarios -->
             <div style="margin-bottom: var(--space-5);">
               <div style="font-size: var(--text-xs); font-weight: 700; color: #9ab3ce; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: var(--space-2);">
-                Or pick a quick conversation topic:
+                Practice a real-life moment right now:
               </div>
               <div class="starter-chips-row">
-                <button class="starter-chip hero-starter-chip" data-topic="Talk about my day and routine">My daily routine</button>
-                <button class="starter-chip hero-starter-chip" data-topic="Practice introducing myself for work">Self introduction</button>
-                <button class="starter-chip hero-starter-chip" data-topic="Practice ordering coffee or food politely">Ordering food</button>
+                <button class="starter-chip hero-starter-chip" data-topic="Politely explaining a task delay to my office manager">Explain delay at work</button>
+                <button class="starter-chip hero-starter-chip" data-topic="Introducing myself confidently in a fresher interview">Fresher introduction</button>
+                <button class="starter-chip hero-starter-chip" data-topic="Speaking to bank customer support about a card issue">Bank / support call</button>
+                <button class="starter-chip hero-starter-chip" data-topic="Warm small talk before starting a client Zoom call">Client small talk</button>
               </div>
             </div>
 

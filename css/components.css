@@ -462,3 +462,198 @@
   border-color: var(--color-green);
   color: #FFFFFF;
 }
+
+/* --- Inline Visual Grammar Diff --- */
+.diff-removed {
+  text-decoration: line-through;
+  color: #b91c1c;
+  background: #fdecec;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-inline: 1px;
+}
+
+.diff-added {
+  text-decoration: none;
+  color: #0e7a50;
+  background: #dff7ec;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  margin-inline: 1px;
+}
+
+/* --- Tap-Any-Word Interactive Tokens & Popover --- */
+.tappable-word {
+  cursor: pointer;
+  border-bottom: 1px dotted rgba(11, 37, 69, 0.22);
+  border-radius: 3px;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.tappable-word:hover,
+.tappable-word:focus-visible {
+  background-color: var(--color-amber-light);
+  color: var(--color-navy);
+  border-bottom-color: var(--color-amber);
+}
+
+.word-inspector-popover {
+  position: absolute;
+  z-index: 80;
+  width: 288px;
+  background: #FFFFFF;
+  border: 1.5px solid var(--color-card-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  padding: var(--space-4);
+  animation: viewEnterAnim 180ms var(--ease-out-expo) both;
+}
+
+.word-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: var(--space-2);
+  border-bottom: 1px solid var(--color-card-border);
+  margin-bottom: var(--space-2);
+}
+
+.word-popover-body {
+  margin-bottom: var(--space-3);
+}
+
+.word-popover-foot {
+  display: flex;
+  justify-content: flex-end;
+}
+
+/* --- Live Reply Scaffolds Drawer --- */
+.scaffolds-box {
+  background: #FFFFFF;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+  margin-bottom: var(--space-2);
+  animation: viewEnterAnim 180ms var(--ease-out-expo) both;
+}
+
+.scaffolds-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: var(--space-2);
+}
+
+.scaffold-pill {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: start;
+  padding: 0.5rem 0.85rem;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--color-card-border);
+  background: var(--color-bg);
+  cursor: pointer;
+  transition: all var(--transition-fast);
+  min-height: 44px;
+}
+
+.scaffold-pill:hover {
+  border-color: var(--color-green);
+  background: var(--color-green-light);
+}
+
+.scaffold-pill-en {
+  font-size: var(--text-sm);
+  font-weight: 700;
+  color: var(--color-navy);
+}
+
+.scaffold-pill-hint {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+}
+
+/* --- Session Receipt Ritual Card --- */
+.session-receipt-card {
+  max-width: 660px;
+  margin-inline: auto;
+  margin-top: var(--space-4);
+  background: #FFFFFF;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-xl);
+  padding: var(--space-8) var(--space-6);
+  box-shadow: var(--shadow-lg);
+}
+
+.receipt-metrics-row {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: var(--space-3);
+  margin-bottom: var(--space-6);
+}
+
+@media (min-width: 560px) {
+  .receipt-metrics-row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}
+
+.receipt-metric {
+  background: var(--color-bg);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-3);
+  text-align: center;
+}
+
+.receipt-metric-val {
+  font-family: var(--font-serif);
+  font-size: 1.55rem;
+  font-weight: 800;
+  color: var(--color-navy);
+  line-height: 1.15;
+}
+
+.receipt-metric-label {
+  font-size: var(--text-xs);
+  color: var(--color-text-muted);
+  font-weight: 600;
+  margin-top: 2px;
+}
+
+.receipt-section {
+  background: #FAFDFC;
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-md);
+  padding: var(--space-4);
+  margin-bottom: var(--space-4);
+}
+
+/* Syllable stress pills & Notebook warmth */
+.stress-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-card-border);
+  border-radius: var(--radius-full);
+  padding: 4px 12px;
+  font-size: var(--text-xs);
+  color: var(--color-navy);
+  font-weight: 600;
+}
+
+.notebook-paper {
+  background-image: repeating-linear-gradient(
+    transparent,
+    transparent 31px,
+    rgba(11, 37, 69, 0.045) 31px,
+    rgba(11, 37, 69, 0.045) 32px
+  );
+  background-color: #FFFDF8;
+  border: 1px solid #EAE2CE;
+  border-radius: var(--radius-md);
+  padding: var(--space-4) var(--space-5);
+}

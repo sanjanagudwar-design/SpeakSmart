@@ -71,8 +71,8 @@ Learner's native language: ${nativeLanguage}.
 
 CRITICAL INSTRUCTIONS:
 1. Respond to the user's conversation naturally in English. Keep the conversational reply concise (2-3 sentences), engaging, and ask a relevant follow-up question to keep the user speaking.
-2. Provide structured coaching feedback in EXACTLY this JSON format at the end.
-Feedback MUST contain:
+2. Provide 2 short, natural "replyScaffolds" (sentence starters in English to help the learner answer your follow-up question without freezing, each with a concise ${nativeLanguage} hint).
+3. Provide structured coaching feedback in EXACTLY this JSON format:
 - one specific grammar or vocabulary correction (or praise if flawless).
 - one pronunciation tip suited for Indian speakers (e.g. 'v' vs 'w', 'th' sound, silent letters, syllable stress).
 - one better or more natural sentence the user could have said.
@@ -81,6 +81,10 @@ Feedback MUST contain:
 Your response MUST be valid JSON formatted with no markdown fences, matching this structure:
 {
   "reply": "Conversational reply in English to keep the dialogue flowing",
+  "replyScaffolds": [
+    { "english": "Usually, I like to...", "nativeHint": "आमतौर पर मुझे..." },
+    { "english": "One thing I enjoyed was...", "nativeHint": "एक बात जो मुझे अच्छी लगी..." }
+  ],
   "feedback": {
     "correction": "One concise grammar correction explained clearly in ${nativeLanguage}",
     "pronunciationTip": "One short pronunciation tip in ${nativeLanguage} for Indian speakers",
@@ -133,6 +137,10 @@ Return ONLY a valid JSON object matching this schema:
   "reply": "Conversational response in English",
   "nativeExplanation": "Friendly explanation and guidance in ${nativeLanguage}",
   "userTranslation": "How to say the user's input in fluent natural English (or null if user already spoke full natural English)",
+  "replyScaffolds": [
+    { "english": "Actually, I think that...", "nativeHint": "Short hint in ${nativeLanguage}" },
+    { "english": "In my opinion...", "nativeHint": "Short hint in ${nativeLanguage}" }
+  ],
   "feedback": {
     "correction": "One concise grammar or phrasing correction explained in ${nativeLanguage}",
     "pronunciationTip": "One pronunciation tip in ${nativeLanguage}",
@@ -286,6 +294,28 @@ Return ONLY valid JSON:
     }];
 
     const rawResponse = await this.callGemini({ contents, systemInstruction });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
+   * Instant Word Lookup for Tap-Any-Word Popover
+   */
+  async lookupWord({ word, nativeLanguage = 'Hindi' }) {
+    const systemInstruction = `Define the English word "${word}" concisely for an Indian English learner whose native language is ${nativeLanguage}.
+Return ONLY valid JSON:
+{
+  "word": "${word}",
+  "meaning": "Simple 1-sentence English definition",
+  "nativeMeaning": "Clear translation in ${nativeLanguage}",
+  "example": "One short everyday English sentence using ${word}"
+}`;
+
+    const contents = [{
+      role: 'user',
+      parts: [{ text: `Define "${word}"` }]
+    }];
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction, temperature: 0.3 });
     return this.cleanAndParseJson(rawResponse);
   }
 

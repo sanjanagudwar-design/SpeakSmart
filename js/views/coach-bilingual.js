@@ -1,7 +1,11 @@
 /**
  * SpeakSmart - Bilingual AI Voice Coach View
- * Speaks English and explains in the learner's native language.
- * Native or mixed Hinglish inputs are translated to English and spoken aloud.
+ * Features:
+ * - Native & English speech recognition toggle
+ * - Real-time Web Audio microphone physics
+ * - Tap-Any-Word interactive popover inside coach replies
+ * - "Need help replying?" live reply scaffolds
+ * - Inline visual grammar diff + Session Receipt wrap-up
  */
 
 import { storage } from '../storage.js';
@@ -9,20 +13,41 @@ import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
 import { ai } from '../ai.js';
 import { ICONS } from '../icons.js';
+import { micMeter } from '../audio-meter.js';
+import {
+  escapeHtml,
+  renderInlineDiff,
+  renderInteractiveWords,
+  attachWordInspector,
+  renderSessionReceipt
+} from '../micro-ux.js';
 
 export function renderCoachBilingual(router) {
   const container = document.createElement('div');
   container.className = 'coach-view-container coach-studio-height view-enter';
+  container.style.position = 'relative';
 
   let isListening = false;
   let isAiSpeaking = false;
   let isProcessing = false;
+  let showScaffolds = false;
+  let isSessionEnded = false;
+
   let conversationHistory = [];
   let currentFeedback = null;
+  let currentScaffolds = [
+    { english: 'I want to learn how to say...', nativeHint: 'Native thought to English' },
+    { english: 'Today at work I need to...', nativeHint: 'Office / daily conversation' }
+  ];
+  let lastUserEnglishReference = '';
   let lastError = null;
   let lastFailedMessage = null;
-  let inputMode = 'native'; // 'native' or 'en'
+  let inputMode = 'native';
   let turnStartTime = 0;
+
+  const sessionStartedAt = Date.now();
+  const sessionSavedWords = [];
+  let bestUpgrade = null;
 
   const data = storage.get();
   const nativeLang = data.profile.nativeLanguage || 'hi';
@@ -42,9 +67,27 @@ export function renderCoachBilingual(router) {
       speakAiResponse(initialGreeting);
     }, 350);
     renderDom();
+    attachWordInspector(container, nativeMeta);
   }
 
   function renderDom() {
+    if (isSessionEnded) {
+      container.classList.remove('coach-studio-height');
+      container.innerHTML = '';
+      const receipt = renderSessionReceipt({
+        title: `Bilingual AI Coach (${nativeMeta.nativeName} + English)`,
+        durationSeconds: Math.round((Date.now() - sessionStartedAt) / 1000),
+        turnsCount: conversationHistory.filter(m => m.sender === 'user').length,
+        savedWords: sessionSavedWords,
+        bestUpgrade,
+        streak: storage.get().stats.streak || 1,
+        onDone: () => router.navigate('home'),
+        onPracticeAgain: () => router.navigate('coach-bilingual')
+      });
+      container.appendChild(receipt);
+      return;
+    }
+
     container.innerHTML = `
       <div class="coach-header-bar">
         <div style="display: flex; align-items: center; gap: var(--space-2);">
@@ -67,11 +110,10 @@ export function renderCoachBilingual(router) {
         </div>
       </div>
 
-      <!-- Input Language Toggle -->
       <div style="display: flex; gap: 6px; align-items: center; justify-content: center; margin-bottom: var(--space-2); flex-wrap: wrap;">
         <span style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 700;">Mic Input Language:</span>
         <button id="mode-native-btn" class="btn btn-sm ${inputMode === 'native' ? 'btn-primary' : 'btn-outline'}">
-          ${nativeMeta.nativeName} (${nativeMeta.name})
+          ${escapeHtml(nativeMeta.nativeName)} (${escapeHtml(nativeMeta.name)})
         </button>
         <button id="mode-en-btn" class="btn btn-sm ${inputMode === 'en' ? 'btn-primary' : 'btn-outline'}">
           English (en-IN)
@@ -84,7 +126,7 @@ export function renderCoachBilingual(router) {
             <span style="flex-shrink: 0; margin-top: 2px;">${ICONS.alert}</span>
             <div>
               <strong>AI is unavailable, try again.</strong>
-              <div style="font-size: var(--text-xs); margin-top: 2px;">${lastError}</div>
+              <div style="font-size: var(--text-xs); margin-top: 2px;">${escapeHtml(lastError)}</div>
             </div>
           </div>
           <div style="display: flex; gap: 6px; flex-shrink: 0;">
@@ -98,7 +140,7 @@ export function renderCoachBilingual(router) {
         ${conversationHistory.map(msg => `
           <div class="chat-bubble ${msg.sender === 'ai' ? 'chat-bubble-ai' : 'chat-bubble-user'}">
             <div>
-              <span>${msg.text}</span>
+              <span>${msg.sender === 'ai' ? renderInteractiveWords(msg.text) : escapeHtml(msg.text)}</span>
               ${msg.sender === 'ai' ? `
                 <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(msg.text)}" title="Listen again">
                   ${ICONS.speaker}
@@ -111,7 +153,7 @@ export function renderCoachBilingual(router) {
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
                   <div>
                     <strong style="font-size: var(--text-xs); text-transform: uppercase; letter-spacing: 0.04em;">${i18n.t('coach.translation', 'English Translation')}:</strong>
-                    <div style="font-weight: 600;">"${msg.userTranslation}"</div>
+                    <div style="font-weight: 600;">"${renderInteractiveWords(msg.userTranslation)}"</div>
                   </div>
                   <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(msg.userTranslation)}" title="Listen in English" style="background: rgba(255,255,255,0.9); color: var(--color-navy);">
                     ${ICONS.speaker}
@@ -122,7 +164,7 @@ export function renderCoachBilingual(router) {
 
             ${msg.nativeExplanation ? `
               <div style="font-size: var(--text-sm); color: var(--color-navy); margin-top: var(--space-2); padding-top: var(--space-2); border-top: 1px dashed var(--color-card-border);">
-                <strong style="color: var(--color-green-hover);">${i18n.t('coach.nativeExplanation', 'Explanation')}:</strong> ${msg.nativeExplanation}
+                <strong style="color: var(--color-green-hover);">${i18n.t('coach.nativeExplanation', 'Explanation')}:</strong> ${escapeHtml(msg.nativeExplanation)}
               </div>
             ` : ''}
           </div>
@@ -135,15 +177,31 @@ export function renderCoachBilingual(router) {
                 ${ICONS.lightbulb}
                 <span>${i18n.t('coach.feedbackTitle', 'Coach Feedback & Corrections')}</span>
               </span>
-              <span class="badge badge-green">${nativeMeta.nativeName} Bridge</span>
+              <span class="badge badge-green">${escapeHtml(nativeMeta.nativeName)} Bridge</span>
             </div>
+
+            ${currentFeedback.betterSentence && lastUserEnglishReference ? `
+              <div style="background: #FFFFFF; border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);">
+                <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
+                  <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-green-hover);">
+                    ${i18n.t('coach.betterSentence', 'Better Way to Say This')}
+                  </span>
+                  <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(currentFeedback.betterSentence)}" title="Listen">
+                    ${ICONS.speaker}
+                  </button>
+                </div>
+                <div style="font-size: var(--text-base); line-height: 1.65; color: var(--color-navy);">
+                  ${renderInlineDiff(lastUserEnglishReference, currentFeedback.betterSentence)}
+                </div>
+              </div>
+            ` : ''}
 
             <div class="feedback-grid">
               <div class="feedback-item">
                 <div class="feedback-icon-box icon-correction">${ICONS.target}</div>
                 <div class="feedback-body">
                   <div class="feedback-label" style="color: #b91c1c;">${i18n.t('coach.correction', 'Grammar Correction')}</div>
-                  <div class="feedback-content">${currentFeedback.correction}</div>
+                  <div class="feedback-content">${escapeHtml(currentFeedback.correction)}</div>
                 </div>
               </div>
 
@@ -151,36 +209,28 @@ export function renderCoachBilingual(router) {
                 <div class="feedback-icon-box icon-pronunciation">${ICONS.speaker}</div>
                 <div class="feedback-body">
                   <div class="feedback-label" style="color: #0369a1;">${i18n.t('coach.pronunciation', 'Pronunciation Tip')}</div>
-                  <div class="feedback-content">${currentFeedback.pronunciationTip}</div>
-                </div>
-              </div>
-
-              <div class="feedback-item">
-                <div class="feedback-icon-box icon-better">${ICONS.sparkle}</div>
-                <div class="feedback-body">
-                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                    <div class="feedback-label" style="color: var(--color-green-hover);">${i18n.t('coach.betterSentence', 'Better Way to Say This')}</div>
-                    <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(currentFeedback.betterSentence)}" title="Listen">
-                      ${ICONS.speaker}
-                    </button>
-                  </div>
-                  <div class="feedback-content" style="font-style: italic;">"${currentFeedback.betterSentence}"</div>
+                  <div class="feedback-content">${escapeHtml(currentFeedback.pronunciationTip)}</div>
                 </div>
               </div>
 
               ${currentFeedback.vocabWord ? `
-                <div class="feedback-item">
+                <div class="feedback-item" style="grid-column: 1 / -1;">
                   <div class="feedback-icon-box icon-vocab">${ICONS.book}</div>
                   <div class="feedback-body">
-                    <div class="feedback-label" style="color: #9c6504;">${i18n.t('coach.savedWord', 'New Word Saved')}</div>
+                    <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
+                      <div class="feedback-label" style="color: #9c6504;">${i18n.t('coach.savedWord', 'New Word Saved')}</div>
+                      <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(currentFeedback.vocabWord.word)}" title="Listen">
+                        ${ICONS.speaker}
+                      </button>
+                    </div>
                     <div style="display: flex; align-items: center; gap: var(--space-2); flex-wrap: wrap; margin-block: 3px;">
-                      <span class="vocab-chip">${currentFeedback.vocabWord.word}</span>
+                      <span class="vocab-chip">${escapeHtml(currentFeedback.vocabWord.word)}</span>
                       <span style="font-size: var(--text-sm); font-weight: 600; color: var(--color-green-hover);">
-                        ${currentFeedback.vocabWord.nativeMeaning}
+                        ${escapeHtml(currentFeedback.vocabWord.nativeMeaning)}
                       </span>
                     </div>
                     <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
-                      ${currentFeedback.vocabWord.meaning}
+                      ${escapeHtml(currentFeedback.vocabWord.meaning)}
                     </div>
                   </div>
                 </div>
@@ -190,8 +240,27 @@ export function renderCoachBilingual(router) {
         ` : ''}
       </div>
 
+      ${showScaffolds && currentScaffolds.length ? `
+        <div class="scaffolds-box">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <span style="font-size: var(--text-xs); font-weight: 700; color: var(--color-navy); text-transform: uppercase; letter-spacing: 0.04em;">
+              Reply Starters (Tap to fill)
+            </span>
+            <button id="close-scaffolds-btn" class="btn btn-ghost btn-sm" style="min-height: 30px; min-width: 30px; padding: 0 8px;">&times;</button>
+          </div>
+          <div class="scaffolds-grid">
+            ${currentScaffolds.map(s => `
+              <button type="button" class="scaffold-pill" data-en="${escapeHtml(s.english)}">
+                <span class="scaffold-pill-en">"${escapeHtml(s.english)}"</span>
+                <span class="scaffold-pill-hint">${escapeHtml(s.nativeHint || '')}</span>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+
       <div class="mic-control-center">
-        <div class="audio-waveform ${isListening || isAiSpeaking || isProcessing ? 'active' : ''}">
+        <div class="audio-waveform ${isAiSpeaking || isProcessing ? 'active' : ''}" id="live-waveform">
           <div class="wave-bar"></div>
           <div class="wave-bar"></div>
           <div class="wave-bar"></div>
@@ -199,19 +268,25 @@ export function renderCoachBilingual(router) {
           <div class="wave-bar"></div>
         </div>
 
-        <div class="mic-btn-pulse-wrap">
+        <div class="mic-btn-pulse-wrap" id="mic-halo-wrap">
           <button id="mic-toggle-btn" class="mic-btn-main ${isListening ? 'listening' : ''}" title="Tap to Speak" ${isProcessing ? 'disabled' : ''}>
             ${isListening ? ICONS.stop : ICONS.micLarge}
           </button>
           <div class="pulse-ring"></div>
         </div>
 
-        <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy); text-align: center;">
-          ${isProcessing
-            ? i18n.t('coach.statusProcessing', 'AI Coach is thinking...')
-            : (isListening
-                ? i18n.t('coach.statusListening', 'Listening... Speak clearly into your mic')
-                : (isAiSpeaking ? i18n.t('coach.statusSpeaking', 'AI Coach is speaking...') : `Tap mic to speak in ${inputMode === 'native' ? nativeMeta.nativeName : 'English'}`))}
+        <div style="display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; justify-content: center;">
+          <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy); text-align: center;">
+            ${isProcessing
+              ? i18n.t('coach.statusProcessing', 'AI Coach is thinking...')
+              : (isListening
+                  ? i18n.t('coach.statusListening', 'Listening... Speak clearly into your mic')
+                  : (isAiSpeaking ? i18n.t('coach.statusSpeaking', 'AI Coach is speaking...') : `Tap mic to speak in ${inputMode === 'native' ? nativeMeta.nativeName : 'English'}`))}
+          </div>
+          <button id="toggle-scaffolds-btn" class="btn btn-outline btn-sm" style="min-height: 36px; font-size: var(--text-xs); padding: 0.25rem 0.7rem;">
+            ${ICONS.lightbulb}
+            <span>${showScaffolds ? 'Hide Hints' : 'Need help replying?'}</span>
+          </button>
         </div>
       </div>
 
@@ -235,8 +310,16 @@ export function renderCoachBilingual(router) {
   }
 
   function attachEvents() {
-    container.querySelector('#back-home-btn').addEventListener('click', endSession);
-    container.querySelector('#end-call-btn').addEventListener('click', endSession);
+    container.querySelector('#back-home-btn').addEventListener('click', () => {
+      cleanupAudio();
+      router.navigate('home');
+    });
+
+    container.querySelector('#end-call-btn').addEventListener('click', () => {
+      cleanupAudio();
+      isSessionEnded = true;
+      renderDom();
+    });
 
     container.querySelector('#toggle-mute-btn').addEventListener('click', () => {
       speech.setMuted(!speech.isMuted);
@@ -250,6 +333,30 @@ export function renderCoachBilingual(router) {
     container.querySelector('#mode-en-btn').addEventListener('click', () => {
       inputMode = 'en';
       renderDom();
+    });
+
+    container.querySelector('#toggle-scaffolds-btn').addEventListener('click', () => {
+      showScaffolds = !showScaffolds;
+      renderDom();
+    });
+
+    const closeScaf = container.querySelector('#close-scaffolds-btn');
+    if (closeScaf) {
+      closeScaf.addEventListener('click', () => {
+        showScaffolds = false;
+        renderDom();
+      });
+    }
+
+    container.querySelectorAll('.scaffold-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const input = container.querySelector('#chat-text-input');
+        if (input) {
+          input.value = `${pill.dataset.en.replace(/\.\.\.$/, '')} `;
+          input.focus();
+          speech.speak(pill.dataset.en.replace(/\.\.\./g, ''), { lang: 'en-IN', rate: 0.9 });
+        }
+      });
     });
 
     const retryBtn = container.querySelector('#retry-ai-btn');
@@ -268,7 +375,7 @@ export function renderCoachBilingual(router) {
     const profileBtn = container.querySelector('#open-profile-key-btn');
     if (profileBtn) {
       profileBtn.addEventListener('click', () => {
-        speech.stopSpeaking();
+        cleanupAudio();
         router.navigate('profile');
       });
     }
@@ -280,9 +387,7 @@ export function renderCoachBilingual(router) {
     });
 
     const micBtn = container.querySelector('#mic-toggle-btn');
-    if (micBtn) {
-      micBtn.addEventListener('click', toggleListening);
-    }
+    if (micBtn) micBtn.addEventListener('click', toggleListening);
 
     const input = container.querySelector('#chat-text-input');
     const sendBtn = container.querySelector('#send-text-btn');
@@ -306,8 +411,27 @@ export function renderCoachBilingual(router) {
     });
   }
 
+  function startAcousticMeter() {
+    micMeter.start((level, bands) => {
+      const waveform = container.querySelector('#live-waveform');
+      const halo = container.querySelector('#mic-halo-wrap');
+      if (waveform) {
+        const bars = waveform.querySelectorAll('.wave-bar');
+        bars.forEach((bar, i) => {
+          const h = Math.round(6 + (bands[i] || level) * 22);
+          bar.style.height = `${h}px`;
+          bar.style.backgroundColor = 'var(--color-danger)';
+        });
+      }
+      if (halo) {
+        halo.style.transform = `scale(${1 + level * 0.14})`;
+      }
+    });
+  }
+
   function toggleListening() {
     if (isListening) {
+      micMeter.stop();
       speech.stopListening();
       isListening = false;
       renderDom();
@@ -315,6 +439,7 @@ export function renderCoachBilingual(router) {
       speech.stopSpeaking();
       lastError = null;
       turnStartTime = Date.now();
+      startAcousticMeter();
       const speechLang = inputMode === 'native' ? nativeMeta.speechCode : 'en-IN';
 
       speech.startListening({
@@ -328,6 +453,7 @@ export function renderCoachBilingual(router) {
           if (status) status.innerText = `"${interim}..."`;
         },
         onResult: (finalText) => {
+          micMeter.stop();
           isListening = false;
           if (turnStartTime) {
             const spokenSecs = (Date.now() - turnStartTime) / 1000;
@@ -336,11 +462,13 @@ export function renderCoachBilingual(router) {
           handleUserMessage(finalText);
         },
         onError: (err) => {
+          micMeter.stop();
           isListening = false;
           lastError = err.message || i18n.t('errors.micDenied', 'Microphone access issue.');
           renderDom();
         },
         onEnd: () => {
+          micMeter.stop();
           isListening = false;
           renderDom();
         }
@@ -351,6 +479,7 @@ export function renderCoachBilingual(router) {
   async function handleUserMessage(message) {
     lastError = null;
     lastFailedMessage = null;
+    showScaffolds = false;
     const userMsgObj = {
       sender: 'user',
       text: message,
@@ -380,21 +509,33 @@ export function renderCoachBilingual(router) {
         userMsgObj.userTranslation = aiResponse.userTranslation;
       }
 
+      lastUserEnglishReference = aiResponse.userTranslation || message;
+
       conversationHistory.push({
         sender: 'ai',
         text: aiResponse.reply,
         nativeExplanation: aiResponse.nativeExplanation
       });
 
+      if (Array.isArray(aiResponse.replyScaffolds) && aiResponse.replyScaffolds.length) {
+        currentScaffolds = aiResponse.replyScaffolds;
+      }
+
       currentFeedback = aiResponse.feedback;
 
+      if (currentFeedback?.betterSentence) {
+        bestUpgrade = { original: lastUserEnglishReference, better: currentFeedback.betterSentence };
+      }
+
       if (currentFeedback?.vocabWord?.word) {
-        storage.addVocabularyWord({
+        const wordItem = {
           word: currentFeedback.vocabWord.word,
           meaning: currentFeedback.vocabWord.meaning,
           nativeMeaning: currentFeedback.vocabWord.nativeMeaning,
           example: currentFeedback.vocabWord.example
-        });
+        };
+        storage.addVocabularyWord(wordItem);
+        sessionSavedWords.push(wordItem);
       }
 
       if (currentFeedback?.correction && currentFeedback.betterSentence) {
@@ -408,7 +549,6 @@ export function renderCoachBilingual(router) {
       isProcessing = false;
       renderDom();
 
-      // Speak the translated phrase first if user spoke native, then the coach reply
       if (aiResponse.userTranslation) {
         speakAiResponse(`${aiResponse.userTranslation}. ${aiResponse.reply}`);
       } else {
@@ -446,15 +586,13 @@ export function renderCoachBilingual(router) {
 
   function scrollChatToBottom() {
     const stream = container.querySelector('#messages-stream');
-    if (stream) {
-      stream.scrollTop = stream.scrollHeight;
-    }
+    if (stream) stream.scrollTop = stream.scrollHeight;
   }
 
-  function endSession() {
+  function cleanupAudio() {
+    micMeter.stop();
     speech.stopSpeaking();
     speech.stopListening();
-    router.navigate('home');
   }
 
   init();

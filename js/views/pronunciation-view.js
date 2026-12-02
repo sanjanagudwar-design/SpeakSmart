@@ -10,6 +10,7 @@ import { speech } from '../speech.js';
 import { ai } from '../ai.js';
 import { PRACTICE_SENTENCES, PronunciationAnalyzer } from '../pronunciation.js';
 import { ICONS } from '../icons.js';
+import { micMeter } from '../audio-meter.js';
 
 export function renderPronunciationView(router) {
   const container = document.createElement('div');
@@ -53,10 +54,22 @@ export function renderPronunciationView(router) {
           }
         </div>
 
-        <div style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4); display: inline-flex; align-items: center; gap: 6px;">
+        <div style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-3); display: inline-flex; align-items: center; gap: 6px;">
           <span style="color: var(--color-green);">${ICONS.target}</span>
           <span>Focus: ${item.focusSound}</span>
         </div>
+
+        ${item.stressGuides && item.stressGuides.length ? `
+          <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: var(--space-4);">
+            ${item.stressGuides.map(g => `
+              <button type="button" class="stress-pill stress-word-btn" data-word="${g.word}" title="Tap to hear syllable stress">
+                <strong>${g.word}:</strong>
+                <span style="color: var(--color-green-hover);">${g.syllables}</span>
+                ${ICONS.speaker}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
 
         <div style="display: flex; justify-content: center; gap: var(--space-2); flex-wrap: wrap;">
           <button id="listen-target-btn" class="btn btn-outline btn-sm">
@@ -166,6 +179,12 @@ export function renderPronunciationView(router) {
       speech.speak(item.sentence, { lang: 'en-IN', rate: 0.72 });
     });
 
+    container.querySelectorAll('.stress-word-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        speech.speak(btn.dataset.word, { lang: 'en-IN', rate: 0.72 });
+      });
+    });
+
     const micBtn = container.querySelector('#mic-toggle-btn');
     if (micBtn) micBtn.addEventListener('click', () => toggleListening(item));
 
@@ -195,12 +214,21 @@ export function renderPronunciationView(router) {
 
   function toggleListening(item) {
     if (isListening) {
+      micMeter.stop();
       speech.stopListening();
       isListening = false;
       renderDom();
     } else {
       speech.stopSpeaking();
       aiError = null;
+      micMeter.start((level, bands) => {
+        const bars = container.querySelectorAll('.audio-waveform .wave-bar');
+        bars.forEach((bar, i) => {
+          bar.style.height = `${Math.round(6 + (bands[i] || level) * 22)}px`;
+          bar.style.backgroundColor = 'var(--color-danger)';
+        });
+      });
+
       speech.startListening({
         lang: 'en-IN',
         onStart: () => {
@@ -213,6 +241,7 @@ export function renderPronunciationView(router) {
           if (status) status.innerText = `"${interim}..."`;
         },
         onResult: async (finalText) => {
+          micMeter.stop();
           isListening = false;
           userTranscript = finalText;
           evaluationResult = PronunciationAnalyzer.evaluate(item.sentence, finalText);
@@ -233,11 +262,13 @@ export function renderPronunciationView(router) {
           renderDom();
         },
         onError: (err) => {
+          micMeter.stop();
           isListening = false;
           aiError = err.message;
           renderDom();
         },
         onEnd: () => {
+          micMeter.stop();
           isListening = false;
           renderDom();
         }

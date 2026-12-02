@@ -7,6 +7,7 @@ import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
 import { ICONS } from '../icons.js';
+import { escapeHtml, renderInlineDiff } from '../micro-ux.js';
 
 export function renderTracker(router) {
   const container = document.createElement('div');
@@ -194,20 +195,17 @@ export function renderTracker(router) {
           ` : `
             <div style="display: flex; flex-direction: column; gap: var(--space-3);">
               ${mistakes.map(m => `
-                <div style="padding: var(--space-4); background: var(--color-bg); border-radius: var(--radius-md); border-inline-start: 4px solid var(--color-green);">
-                  <div style="font-size: var(--text-sm); color: #991b1b; text-decoration: line-through; margin-bottom: 2px;">
-                    "${m.original}"
-                  </div>
+                <div class="notebook-paper" style="border-inline-start: 4px solid var(--color-green);">
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-2);">
-                    <div style="font-size: var(--text-base); color: var(--color-green-hover); font-weight: 700;">
-                      "${m.corrected}"
+                    <div style="font-size: var(--text-base); color: var(--color-navy); font-weight: 600; line-height: 1.75;">
+                      ${renderInlineDiff(m.original, m.corrected)}
                     </div>
                     <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(m.corrected)}" title="Hear corrected sentence">
                       ${ICONS.speaker}
                     </button>
                   </div>
-                  <div style="font-size: var(--text-xs); color: var(--color-navy);">
-                    ${m.explanation}
+                  <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
+                    ${escapeHtml(m.explanation)}
                   </div>
                 </div>
               `).join('')}

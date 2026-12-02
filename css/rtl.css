@@ -54,3 +54,25 @@
 [dir="rtl"] textarea {
   text-align: right;
 }
+
+/* Optical line-height & legibility tuning across Indic scripts */
+[lang="hi"] body,
+[lang="mr"] body,
+[lang="pa"] body,
+[lang="bn"] body {
+  line-height: 1.72;
+}
+
+[lang="te"] body,
+[lang="ta"] body {
+  line-height: 1.76;
+}
+
+[lang="hi"] h1, [lang="hi"] h2, [lang="hi"] h3,
+[lang="mr"] h1, [lang="mr"] h2, [lang="mr"] h3,
+[lang="pa"] h1, [lang="pa"] h2, [lang="pa"] h3,
+[lang="te"] h1, [lang="te"] h2, [lang="te"] h3,
+[lang="ta"] h1, [lang="ta"] h2, [lang="ta"] h3,
+[lang="bn"] h1, [lang="bn"] h2, [lang="bn"] h3 {
+  line-height: 1.38;
+}
