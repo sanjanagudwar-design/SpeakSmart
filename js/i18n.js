@@ -1,6 +1,6 @@
 /**
  * SpeakSmart - Internationalization (i18n) Engine
- * Manages reactive language switching, translations, and RTL layout direction.
+ * Manages reactive language switching, optional English UI mode, translations, and RTL direction.
  */
 
 import { APP_CONFIG } from './config.js';
@@ -8,24 +8,21 @@ import { storage } from './storage.js';
 
 class I18nManager {
   constructor() {
-    this.currentLang = storage.get().profile.nativeLanguage || 'hi';
+    this.nativeLang = storage.get().profile.nativeLanguage || 'en';
+    this.uiInEnglish = !!storage.get().profile.uiInEnglish;
+    this.currentLang = this.uiInEnglish ? 'en' : this.nativeLang;
     this.translations = {};
     this.listeners = new Set();
   }
 
   async init() {
+    await this.loadLocaleFile('en');
     await this.loadLanguage(this.currentLang);
     this.applyDocumentDirection();
   }
 
-  async loadLanguage(langId) {
-    if (this.translations[langId]) {
-      this.currentLang = langId;
-      this.applyDocumentDirection();
-      this.notifyListeners();
-      return this.translations[langId];
-    }
-
+  async loadLocaleFile(langId) {
+    if (this.translations[langId]) return this.translations[langId];
     try {
       const response = await fetch(`./locales/${langId}.json`);
       if (!response.ok) {
@@ -33,34 +30,53 @@ class I18nManager {
       }
       const data = await response.json();
       this.translations[langId] = data;
-      this.currentLang = langId;
-      this.applyDocumentDirection();
-      this.notifyListeners();
       return data;
     } catch (err) {
-      console.warn(`Could not load locale ${langId}, falling back to English`, err);
-      if (langId !== 'en') {
-        return this.loadLanguage('en');
-      }
+      console.warn(`Could not load locale ${langId}`, err);
       return {};
     }
   }
 
+  async loadLanguage(langId) {
+    await this.loadLocaleFile(langId);
+    this.currentLang = this.translations[langId] ? langId : 'en';
+    this.applyDocumentDirection();
+    this.notifyListeners();
+    return this.translations[this.currentLang];
+  }
+
   async setLanguage(langId) {
-    if (this.currentLang === langId && this.translations[langId]) {
-      return;
-    }
-    await this.loadLanguage(langId);
+    this.nativeLang = langId;
     storage.update(data => {
       data.profile.nativeLanguage = langId;
+      data.profile.languageSelected = langId !== 'en';
     });
+    const targetDisplay = this.uiInEnglish ? 'en' : langId;
+    await this.loadLanguage(targetDisplay);
+  }
+
+  async setUiInEnglish(enabled) {
+    this.uiInEnglish = !!enabled;
+    storage.update(data => {
+      data.profile.uiInEnglish = this.uiInEnglish;
+    });
+    const targetDisplay = this.uiInEnglish ? 'en' : (storage.get().profile.nativeLanguage || 'en');
+    await this.loadLanguage(targetDisplay);
+  }
+
+  isUiInEnglish() {
+    return this.uiInEnglish || this.currentLang === 'en';
   }
 
   getLanguage() {
     return this.currentLang;
   }
 
-  getLanguageMeta(langId = this.currentLang) {
+  getNativeLanguage() {
+    return storage.get().profile.nativeLanguage || this.nativeLang || 'en';
+  }
+
+  getLanguageMeta(langId = this.getNativeLanguage()) {
     if (langId === 'en') {
       return { id: 'en', name: 'English', nativeName: 'English', glyph: 'A', greeting: 'Hello!', speechCode: 'en-IN', dir: 'ltr' };
     }
@@ -89,7 +105,6 @@ class I18nManager {
       if (value && typeof value === 'object' && k in value) {
         value = value[k];
       } else {
-        // Fallback to English if missing in selected native language
         const enData = this.translations['en'];
         let enVal = enData;
         if (enData) {

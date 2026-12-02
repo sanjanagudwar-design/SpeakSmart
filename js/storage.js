@@ -10,6 +10,7 @@ const DEFAULT_STATE = {
   profile: {
     nativeLanguage: 'en', // Starts in clean English until user picks native language in Step 3
     languageSelected: false,
+    uiInEnglish: false,
     level: null, // Beginner, Basic, Intermediate
     levelTestScore: null,
     levelTestCompleted: false,

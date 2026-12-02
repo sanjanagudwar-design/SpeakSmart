@@ -86,7 +86,19 @@ class AppRouter {
 
     const data = storage.get();
     const nativeMeta = i18n.getLanguageMeta();
+    const uiInEn = i18n.isUiInEnglish();
     const isPracticeActive = ['coach-english', 'coach-bilingual', 'interview', 'pronunciation', 'doubt-solver'].includes(this.currentRoute);
+
+    const uiToggleHtml = nativeMeta.id !== 'en' ? `
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px; background: var(--color-bg); border: 1px solid var(--color-card-border); border-radius: var(--radius-md);">
+        <button type="button" class="btn btn-sm ui-mode-btn ${!uiInEn ? 'btn-primary' : 'btn-ghost'}" data-ui="native" style="flex: 1; min-height: 36px; padding: 0.25rem 0.5rem; font-size: var(--text-xs);">
+          ${nativeMeta.nativeName}
+        </button>
+        <button type="button" class="btn btn-sm ui-mode-btn ${uiInEn ? 'btn-primary' : 'btn-ghost'}" data-ui="en" style="flex: 1; min-height: 36px; padding: 0.25rem 0.5rem; font-size: var(--text-xs);">
+          English
+        </button>
+      </div>
+    ` : '';
 
     layout.innerHTML = `
       <!-- Desktop Sidebar -->
@@ -125,6 +137,7 @@ class AppRouter {
             <span style="display: inline-flex; align-items: center; gap: 6px;">${ICONS.award} ${i18n.t('home.levelBadge', 'Level')}</span>
             <span>${data.profile.level || 'Basic'}</span>
           </div>
+          ${uiToggleHtml}
           <button class="lang-badge-btn" id="sidebar-lang-btn">
             <span style="display: inline-flex; align-items: center; gap: 6px;">
               ${ICONS.globe}
@@ -147,10 +160,17 @@ class AppRouter {
               </div>
             </div>
           </div>
-          <button class="btn btn-outline btn-sm" id="mobile-lang-btn" style="min-height: 44px; padding: 0.35rem 0.75rem;">
-            ${ICONS.globe}
-            <span>${nativeMeta.nativeName}</span>
-          </button>
+          <div style="display: flex; align-items: center; gap: 6px;">
+            ${nativeMeta.id !== 'en' ? `
+              <button class="btn btn-outline btn-sm" id="mobile-ui-toggle-btn" style="min-height: 44px; padding: 0.35rem 0.65rem; font-size: var(--text-xs);" title="Toggle UI between English and Native">
+                ${uiInEn ? 'UI: EN' : `UI: ${nativeMeta.id.toUpperCase()}`}
+              </button>
+            ` : ''}
+            <button class="btn btn-outline btn-sm" id="mobile-lang-btn" style="min-height: 44px; padding: 0.35rem 0.75rem;">
+              ${ICONS.globe}
+              <span>${nativeMeta.nativeName}</span>
+            </button>
+          </div>
         </header>
 
         <!-- View Content Mount Point -->
@@ -199,6 +219,19 @@ class AppRouter {
 
     const mobileLang = layout.querySelector('#mobile-lang-btn');
     if (mobileLang) mobileLang.addEventListener('click', () => this.navigate('lang-picker'));
+
+    layout.querySelectorAll('.ui-mode-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        i18n.setUiInEnglish(btn.dataset.ui === 'en');
+      });
+    });
+
+    const mobileUiToggle = layout.querySelector('#mobile-ui-toggle-btn');
+    if (mobileUiToggle) {
+      mobileUiToggle.addEventListener('click', () => {
+        i18n.setUiInEnglish(!i18n.isUiInEnglish());
+      });
+    }
 
     this.appRoot.appendChild(layout);
   }

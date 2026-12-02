@@ -49,6 +49,25 @@ export function renderProfile(router) {
           </button>
         </div>
 
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-4); margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
+          <div>
+            <div style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">
+              Interface Display Language
+            </div>
+            <div style="font-size: var(--text-sm); color: var(--color-text-muted); margin-top: 2px;">
+              Keep menus in English or translate the entire interface into ${nativeMeta.nativeName}
+            </div>
+          </div>
+          <div style="display: flex; gap: 6px;">
+            <button id="prof-ui-native-btn" class="btn btn-sm ${!i18n.isUiInEnglish() ? 'btn-primary' : 'btn-outline'}">
+              ${nativeMeta.nativeName}
+            </button>
+            <button id="prof-ui-en-btn" class="btn btn-sm ${i18n.isUiInEnglish() ? 'btn-primary' : 'btn-outline'}">
+              English
+            </button>
+          </div>
+        </div>
+
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-4);">
           <div>
             <div style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;">
@@ -164,6 +183,8 @@ export function renderProfile(router) {
   function attachEvents() {
     container.querySelector('#back-home-btn').addEventListener('click', () => router.navigate('home'));
     container.querySelector('#change-lang-btn').addEventListener('click', () => router.navigate('lang-picker'));
+    container.querySelector('#prof-ui-native-btn').addEventListener('click', () => i18n.setUiInEnglish(false));
+    container.querySelector('#prof-ui-en-btn').addEventListener('click', () => i18n.setUiInEnglish(true));
     container.querySelector('#retake-level-btn').addEventListener('click', () => router.navigate('level-test'));
 
     const slider = container.querySelector('#speech-rate-slider');

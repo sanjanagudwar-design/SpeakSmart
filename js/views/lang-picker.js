@@ -74,7 +74,19 @@ export function renderLangPicker(router) {
         }).join('')}
       </div>
 
-      <div style="text-align: center; margin-top: var(--space-8);">
+      <div style="display: flex; flex-direction: column; align-items: center; gap: var(--space-4); margin-top: var(--space-8);">
+        <div style="display: flex; align-items: center; gap: var(--space-2); background: #FFFFFF; border: 1px solid var(--color-card-border); padding: 6px 10px; border-radius: var(--radius-full); flex-wrap: wrap; justify-content: center;">
+          <span style="font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); padding-inline: 6px;">
+            Display menus in:
+          </span>
+          <button type="button" id="lp-ui-native" class="btn btn-sm ${!i18n.isUiInEnglish() ? 'btn-primary' : 'btn-ghost'}" style="min-height: 36px; padding: 0.25rem 0.85rem; font-size: var(--text-xs); border-radius: var(--radius-full);">
+            ${activeMeta.nativeName}
+          </button>
+          <button type="button" id="lp-ui-en" class="btn btn-sm ${i18n.isUiInEnglish() ? 'btn-primary' : 'btn-ghost'}" style="min-height: 36px; padding: 0.25rem 0.85rem; font-size: var(--text-xs); border-radius: var(--radius-full);">
+            English (explanations stay in ${activeMeta.name})
+          </button>
+        </div>
+
         <button id="confirm-lang-btn" class="btn btn-primary btn-lg" style="min-width: 290px;">
           <span>${i18n.t('langPicker.confirm', 'Continue with')} ${activeMeta.nativeName}</span>
           <span class="flip-rtl">${ICONS.arrowRight}</span>
@@ -96,6 +108,13 @@ export function renderLangPicker(router) {
         await selectLanguage(card.dataset.id);
         // i18n listener re-renders or we update directly
       });
+    });
+
+    container.querySelector('#lp-ui-native').addEventListener('click', async () => {
+      await i18n.setUiInEnglish(false);
+    });
+    container.querySelector('#lp-ui-en').addEventListener('click', async () => {
+      await i18n.setUiInEnglish(true);
     });
 
     container.querySelector('#confirm-lang-btn').addEventListener('click', async () => {
