@@ -2,7 +2,7 @@
  * SpeakSmart - Base & Typography Styles
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700;800&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -23,6 +23,10 @@ body {
   line-height: 1.6;
   color: var(--color-text-main);
   background-color: var(--color-bg);
+  background-image:
+    radial-gradient(at 8% 12%, rgba(18, 160, 107, 0.045) 0px, transparent 50%),
+    radial-gradient(at 92% 85%, rgba(244, 182, 63, 0.05) 0px, transparent 50%);
+  background-attachment: fixed;
   min-height: 100%;
   display: flex;
   flex-direction: column;
@@ -31,16 +35,16 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-/* Headings: bold serif */
 h1, h2, h3, h4, h5, h6, .serif-heading {
   font-family: var(--font-serif);
   font-weight: 700;
   color: var(--color-navy);
-  line-height: 1.25;
+  line-height: 1.24;
+  letter-spacing: -0.015em;
 }
 
-h1 { font-size: clamp(1.75rem, 4vw, 2.5rem); }
-h2 { font-size: clamp(1.4rem, 3vw, 2rem); }
+h1 { font-size: clamp(1.75rem, 4vw, 2.45rem); }
+h2 { font-size: clamp(1.375rem, 3vw, 1.9rem); }
 h3 { font-size: 1.25rem; }
 h4 { font-size: 1.125rem; }
 
@@ -64,10 +68,9 @@ button, input, select, textarea {
   font-size: var(--text-base);
 }
 
-/* Tap target minimum 44px */
-button, 
-.btn, 
-.nav-item, 
+button,
+.btn,
+.nav-item,
 .clickable,
 input[type="button"],
 input[type="submit"] {
@@ -80,10 +83,25 @@ img, svg {
   max-width: 100%;
 }
 
-/* Focus styles for keyboard navigation */
 :focus-visible {
   outline: 3px solid var(--color-green);
   outline-offset: 2px;
+}
+
+/* Smooth view entrance */
+.view-enter {
+  animation: viewEnterAnim 300ms var(--ease-out-expo) both;
+}
+
+@keyframes viewEnterAnim {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Custom Scrollbar */
@@ -92,12 +110,12 @@ img, svg {
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: var(--color-bg);
+  background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #cbd8d5;
+  background: #c5d5cf;
   border-radius: var(--radius-full);
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: #9ab4af;
+  background: #98b3aa;
 }

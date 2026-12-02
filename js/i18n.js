@@ -61,6 +61,9 @@ class I18nManager {
   }
 
   getLanguageMeta(langId = this.currentLang) {
+    if (langId === 'en') {
+      return { id: 'en', name: 'English', nativeName: 'English', glyph: 'A', greeting: 'Hello!', speechCode: 'en-IN', dir: 'ltr' };
+    }
     return APP_CONFIG.languages.find(l => l.id === langId) || APP_CONFIG.languages[0];
   }
 

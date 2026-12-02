@@ -1,60 +1,107 @@
 /**
  * SpeakSmart - Language Picker View
  * Screen 3: "I want to learn English from ___"
- * Switches UI language immediately upon selection.
+ * Switches the entire UI (and RTL for Urdu) immediately upon selection.
  */
 
 import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
+import { ICONS } from '../icons.js';
 
 export function renderLangPicker(router) {
   const container = document.createElement('div');
-  container.className = 'lang-picker-view';
+  container.className = 'onboarding-shell lang-picker-view view-enter';
 
-  let selectedLang = storage.get().profile.nativeLanguage || 'hi';
+  const currentStored = storage.get().profile.nativeLanguage;
+  let selectedLang = currentStored && currentStored !== 'en' ? currentStored : 'hi';
+
+  async function selectLanguage(langId) {
+    selectedLang = langId;
+    await i18n.setLanguage(langId);
+    storage.update(data => {
+      data.profile.nativeLanguage = langId;
+      data.profile.languageSelected = true;
+    });
+  }
 
   function updateDom() {
+    const activeMeta = APP_CONFIG.languages.find(l => l.id === selectedLang) || APP_CONFIG.languages[0];
+    const hasSelectedAny = storage.get().profile.languageSelected;
+    const rawTitle = i18n.t('langPicker.title', 'I want to learn English from ___');
+    const formattedTitle = rawTitle.includes('___')
+      ? rawTitle.replace('___', `<span class="lang-dynamic-blank">${activeMeta.nativeName}</span>`)
+      : `${rawTitle} <span class="lang-dynamic-blank">${activeMeta.nativeName}</span>`;
+
     container.innerHTML = `
+      <div class="step-header-bar">
+        <button id="lang-back-btn" class="btn btn-outline btn-sm">
+          <span class="flip-rtl">${ICONS.arrowLeft}</span>
+          <span>Back</span>
+        </button>
+        <div class="step-pills" aria-label="Onboarding step 1 of 2">
+          <span class="step-pill-dot active"></span>
+          <span class="step-pill-dot"></span>
+        </div>
+        <span class="badge badge-navy">${ICONS.globe} Step 1 / 2</span>
+      </div>
+
       <div style="text-align: center; margin-bottom: var(--space-6);">
-        <span class="badge badge-green" style="margin-bottom: var(--space-2);">🇮🇳 Native Language Bridge</span>
-        <h1 class="serif-heading" style="margin-top: var(--space-2);">
-          ${i18n.t('langPicker.title', 'I want to learn English from')}...
+        <h1 class="serif-heading" style="margin-bottom: var(--space-3);">
+          ${formattedTitle}
         </h1>
-        <p style="max-width: 540px; margin-inline: auto;">
-          ${i18n.t('langPicker.subtitle', 'Choose your native language. All explanations will appear in this language.')}
+        <p style="max-width: 560px; margin-inline: auto;">
+          ${i18n.t('langPicker.subtitle', 'Choose your native language. All UI, coach guidance, and explanations will appear in this language.')}
         </p>
       </div>
 
       <div class="lang-grid">
-        ${APP_CONFIG.languages.map(lang => `
-          <div class="lang-card ${lang.id === selectedLang ? 'selected' : ''}" data-id="${lang.id}">
-            <div class="lang-native-script">${lang.nativeName}</div>
-            <div class="lang-english-label">${lang.name}</div>
-          </div>
-        `).join('')}
+        ${APP_CONFIG.languages.map(lang => {
+          const isSel = lang.id === selectedLang;
+          return `
+            <button type="button" class="lang-card ${isSel ? 'selected' : ''}" data-id="${lang.id}" aria-pressed="${isSel}">
+              <span class="lang-watermark-glyph" aria-hidden="true">${lang.glyph}</span>
+              <div style="width: 100%; display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
+                <span class="lang-greeting-tag">${lang.greeting}</span>
+                <span class="lang-check-circle">${ICONS.check}</span>
+              </div>
+              <div>
+                <div class="lang-native-script">${lang.nativeName}</div>
+                <div class="lang-english-label">${lang.name} &bull; ${lang.regionNote}</div>
+              </div>
+            </button>
+          `;
+        }).join('')}
       </div>
 
       <div style="text-align: center; margin-top: var(--space-8);">
-        <button id="confirm-lang-btn" class="btn btn-primary btn-lg" style="min-width: 280px;">
-          ${i18n.t('langPicker.confirm', 'Continue with')} ${APP_CONFIG.languages.find(l => l.id === selectedLang)?.nativeName || ''} →
+        <button id="confirm-lang-btn" class="btn btn-primary btn-lg" style="min-width: 290px;">
+          <span>${i18n.t('langPicker.confirm', 'Continue with')} ${activeMeta.nativeName}</span>
+          <span class="flip-rtl">${ICONS.arrowRight}</span>
         </button>
       </div>
     `;
 
-    // Attach click listeners to language cards
+    container.querySelector('#lang-back-btn').addEventListener('click', () => {
+      const data = storage.get();
+      if (data.profile.levelTestCompleted) {
+        router.navigate('home');
+      } else {
+        router.navigate('intro');
+      }
+    });
+
     container.querySelectorAll('.lang-card').forEach(card => {
       card.addEventListener('click', async () => {
-        const langId = card.dataset.id;
-        selectedLang = langId;
-        // Instantly switch UI language
-        await i18n.setLanguage(langId);
-        updateDom();
+        await selectLanguage(card.dataset.id);
+        // i18n listener re-renders or we update directly
       });
     });
 
-    // Confirm button
-    container.querySelector('#confirm-lang-btn').addEventListener('click', () => {
+    container.querySelector('#confirm-lang-btn').addEventListener('click', async () => {
+      if (!hasSelectedAny || i18n.getLanguage() !== selectedLang) {
+        await selectLanguage(selectedLang);
+      }
       const data = storage.get();
       if (!data.profile.levelTestCompleted) {
         router.navigate('level-test');

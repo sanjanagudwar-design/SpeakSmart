@@ -7,31 +7,34 @@
   /* Brand Palette */
   --color-navy: #0B2545;
   --color-navy-dark: #07192f;
-  --color-navy-light: #133966;
-  
+  --color-navy-light: #153c6c;
+
   --color-green: #12A06B;
   --color-green-hover: #0e8557;
   --color-green-light: #e6f6f0;
-  
+  --color-green-soft: #d2efe4;
+
   --color-amber: #F4B63F;
   --color-amber-hover: #dfa02b;
+  --color-amber-text: #b87906;
   --color-amber-light: #fef7ec;
-  
+
   --color-bg: #F4F8F7;
+  --color-bg-subtle: #EAF1EF;
   --color-card: #FFFFFF;
-  --color-card-border: #E2ECE9;
-  
+  --color-card-border: #DCE6E2;
+
   --color-text-main: #0B2545;
   --color-text-muted: #4A5D73;
-  --color-text-light: #7E90A3;
-  
-  --color-danger: #D9383A;
-  --color-danger-light: #FDE8E8;
+  --color-text-light: #71859b;
+
+  --color-danger: #C93032;
+  --color-danger-light: #FDECEC;
 
   /* Typography */
   --font-serif: 'Playfair Display', Georgia, Cambria, 'Times New Roman', serif;
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  
+  --font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
   --text-xs: 0.75rem;    /* 12px */
   --text-sm: 0.875rem;   /* 14px */
   --text-base: 1rem;     /* 16px - Minimum requirement for body */
@@ -42,25 +45,27 @@
   --text-4xl: 2.25rem;   /* 36px */
 
   /* Touch & Layout Targets */
-  --touch-target-min: 44px; /* Tap targets 44px minimum */
-  
+  --touch-target-min: 44px;
+
   /* Radii */
   --radius-sm: 8px;
   --radius-md: 12px;
   --radius-lg: 16px;
-  --radius-xl: 24px;
+  --radius-xl: 22px;
   --radius-full: 9999px;
 
   /* Elevation Shadows */
-  --shadow-sm: 0 2px 8px rgba(11, 37, 69, 0.04);
-  --shadow-md: 0 4px 18px rgba(11, 37, 69, 0.08);
-  --shadow-lg: 0 10px 30px rgba(11, 37, 69, 0.12);
-  --shadow-hero: 0 16px 40px rgba(11, 37, 69, 0.16);
+  --shadow-xs: 0 1px 3px rgba(11, 37, 69, 0.04);
+  --shadow-sm: 0 2px 10px rgba(11, 37, 69, 0.045), 0 1px 2px rgba(11, 37, 69, 0.03);
+  --shadow-md: 0 8px 24px rgba(11, 37, 69, 0.075), 0 2px 6px rgba(11, 37, 69, 0.04);
+  --shadow-lg: 0 14px 36px rgba(11, 37, 69, 0.11);
+  --shadow-hero: 0 20px 48px rgba(11, 37, 69, 0.18);
 
   /* Transitions */
-  --transition-fast: 150ms ease;
-  --transition-normal: 250ms cubic-bezier(0.4, 0, 0.2, 1);
-  --transition-slow: 400ms cubic-bezier(0.4, 0, 0.2, 1);
+  --ease-out-expo: cubic-bezier(0.22, 1, 0.36, 1);
+  --transition-fast: 160ms var(--ease-out-expo);
+  --transition-normal: 260ms var(--ease-out-expo);
+  --transition-slow: 420ms var(--ease-out-expo);
 
   /* Spacing */
   --space-1: 0.25rem;

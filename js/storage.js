@@ -8,7 +8,8 @@ import { APP_CONFIG } from './config.js';
 const DEFAULT_STATE = {
   version: 1,
   profile: {
-    nativeLanguage: 'hi', // default to Hindi initially until picker
+    nativeLanguage: 'en', // Starts in clean English until user picks native language in Step 3
+    languageSelected: false,
     level: null, // Beginner, Basic, Intermediate
     levelTestScore: null,
     levelTestCompleted: false,
@@ -211,6 +212,15 @@ class StorageManager {
   deleteTask(taskId) {
     this.data.tasks = this.data.tasks.filter(t => t.id !== taskId);
     this.save();
+  }
+
+  markPronunciationPracticed() {
+    const task = this.data.tasks.find(t => t.id === 'task-pronounce-1');
+    if (task && !task.completed) {
+      task.current = Math.min(task.target, task.current + 1);
+      if (task.current >= task.target) task.completed = true;
+      this.save();
+    }
   }
 }
 

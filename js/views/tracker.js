@@ -6,10 +6,11 @@
 import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
+import { ICONS } from '../icons.js';
 
 export function renderTracker(router) {
   const container = document.createElement('div');
-  container.className = 'coach-view-container';
+  container.className = 'coach-view-container view-enter';
 
   let currentTab = 'tasks'; // 'tasks', 'vocab', 'mistakes'
   let vocabSearch = '';
@@ -21,26 +22,27 @@ export function renderTracker(router) {
     const vocabulary = data.vocabulary;
     const mistakes = data.mistakes;
 
-    const filteredVocab = vocabulary.filter(v => 
+    const filteredVocab = vocabulary.filter(v =>
       v.word.toLowerCase().includes(vocabSearch.toLowerCase()) ||
-      v.nativeMeaning.toLowerCase().includes(vocabSearch.toLowerCase())
+      (v.nativeMeaning || '').toLowerCase().includes(vocabSearch.toLowerCase())
     );
 
     container.innerHTML = `
-      <!-- Header -->
-      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4);">
-        <button id="back-home-btn" class="btn btn-outline btn-sm">← ${i18n.t('nav.home', 'Home')}</button>
-        <span class="badge badge-amber">🔥 ${stats.streak} ${i18n.t('tracker.streak', 'Day Streak')}</span>
+      <div class="coach-header-bar" style="border-bottom: none; margin-bottom: var(--space-2);">
+        <button id="back-home-btn" class="btn btn-outline btn-sm">
+          <span class="flip-rtl">${ICONS.arrowLeft}</span>
+          <span>${i18n.t('nav.home', 'Home')}</span>
+        </button>
+        <span class="badge badge-amber">${ICONS.flame} ${stats.streak} ${i18n.t('tracker.streak', 'Day Streak')}</span>
       </div>
 
-      <h1 class="serif-heading" style="margin-bottom: var(--space-6);">
+      <h1 class="serif-heading" style="margin-bottom: var(--space-5);">
         ${i18n.t('tracker.title', 'Learning Tracker & Daily Tasks')}
       </h1>
 
-      <!-- Top Stats Grid -->
       <div class="tracker-stats-grid">
         <div class="stat-metric-card">
-          <div class="stat-metric-icon">🔥</div>
+          <div class="icon-pill icon-pill-amber" style="width: 52px; height: 52px;">${ICONS.flame}</div>
           <div>
             <div class="stat-metric-val">${stats.streak}</div>
             <div style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 600;">
@@ -50,7 +52,7 @@ export function renderTracker(router) {
         </div>
 
         <div class="stat-metric-card">
-          <div class="stat-metric-icon">⏱️</div>
+          <div class="icon-pill icon-pill-green" style="width: 52px; height: 52px;">${ICONS.clock}</div>
           <div>
             <div class="stat-metric-val">${stats.minutesSpoken}</div>
             <div style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 600;">
@@ -60,7 +62,7 @@ export function renderTracker(router) {
         </div>
 
         <div class="stat-metric-card">
-          <div class="stat-metric-icon">📚</div>
+          <div class="icon-pill icon-pill-navy" style="width: 52px; height: 52px;">${ICONS.book}</div>
           <div>
             <div class="stat-metric-val">${vocabulary.length}</div>
             <div style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 600;">
@@ -70,20 +72,22 @@ export function renderTracker(router) {
         </div>
       </div>
 
-      <!-- Navigation Tabs -->
-      <div style="display: flex; gap: var(--space-2); border-bottom: 2px solid var(--color-card-border); margin-bottom: var(--space-6);">
-        <button id="tab-tasks-btn" class="btn btn-sm ${currentTab === 'tasks' ? 'btn-primary' : 'btn-outline'}" style="border-radius: var(--radius-sm) var(--radius-sm) 0 0;">
-          ✅ Daily Tasks (${tasks.filter(t => t.completed).length}/${tasks.length})
+      <!-- Tabs -->
+      <div style="display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid var(--color-card-border); padding-bottom: var(--space-3); margin-bottom: var(--space-5);">
+        <button id="tab-tasks-btn" class="btn btn-sm ${currentTab === 'tasks' ? 'btn-primary' : 'btn-outline'}">
+          ${ICONS.check}
+          <span>Daily Tasks (${tasks.filter(t => t.completed).length}/${tasks.length})</span>
         </button>
-        <button id="tab-vocab-btn" class="btn btn-sm ${currentTab === 'vocab' ? 'btn-primary' : 'btn-outline'}" style="border-radius: var(--radius-sm) var(--radius-sm) 0 0;">
-          📖 Vocabulary Vault (${vocabulary.length})
+        <button id="tab-vocab-btn" class="btn btn-sm ${currentTab === 'vocab' ? 'btn-primary' : 'btn-outline'}">
+          ${ICONS.book}
+          <span>Vocabulary Vault (${vocabulary.length})</span>
         </button>
-        <button id="tab-mistakes-btn" class="btn btn-sm ${currentTab === 'mistakes' ? 'btn-primary' : 'btn-outline'}" style="border-radius: var(--radius-sm) var(--radius-sm) 0 0;">
-          🎯 Mistake Log (${mistakes.length})
+        <button id="tab-mistakes-btn" class="btn btn-sm ${currentTab === 'mistakes' ? 'btn-primary' : 'btn-outline'}">
+          ${ICONS.target}
+          <span>Recent Fixes (${mistakes.length})</span>
         </button>
       </div>
 
-      <!-- Tab 1: Daily Tasks -->
       ${currentTab === 'tasks' ? `
         <div class="card" style="margin-bottom: var(--space-6);">
           <h3 style="margin-bottom: var(--space-4); color: var(--color-navy);">
@@ -93,40 +97,39 @@ export function renderTracker(router) {
           <div style="display: flex; flex-direction: column; gap: var(--space-2);">
             ${tasks.map(task => `
               <div class="task-item ${task.completed ? 'completed' : ''}">
-                <div style="display: flex; align-items: center; gap: var(--space-3);">
-                  <input 
-                    type="checkbox" 
-                    class="task-checkbox" 
-                    data-id="${task.id}" 
-                    ${task.completed ? 'checked' : ''} 
-                    style="width: 20px; height: 20px; cursor: pointer;"
+                <label style="display: flex; align-items: center; gap: var(--space-3); cursor: pointer; flex: 1;">
+                  <input
+                    type="checkbox"
+                    class="task-checkbox"
+                    data-id="${task.id}"
+                    ${task.completed ? 'checked' : ''}
+                    style="width: 20px; height: 20px; accent-color: var(--color-green); cursor: pointer;"
                   />
                   <div>
-                    <strong style="color: var(--color-navy);">${task.title}</strong>
+                    <span class="task-title-text" style="font-weight: 600; color: var(--color-navy);">${task.title}</span>
                     ${task.target > 1 ? `
                       <div style="font-size: var(--text-xs); color: var(--color-text-muted);">
                         Progress: ${task.current} / ${task.target}
                       </div>
                     ` : ''}
                   </div>
-                </div>
+                </label>
                 ${task.isCustom ? `
-                  <button class="delete-task-btn" data-id="${task.id}" style="border: none; background: transparent; cursor: pointer; color: var(--color-danger); font-size: 1.125rem;">
-                    ✕
+                  <button class="btn btn-ghost btn-sm delete-task-btn" data-id="${task.id}" style="color: var(--color-danger);" title="Delete task">
+                    ${ICONS.trash}
                   </button>
                 ` : ''}
               </div>
             `).join('')}
           </div>
 
-          <!-- Add Custom Task Form -->
           <form class="custom-task-form" id="custom-task-form">
-            <input 
-              type="text" 
-              id="new-task-title" 
-              class="chat-text-input" 
-              style="background: var(--color-bg); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm);" 
-              placeholder="${i18n.t('tracker.taskName', 'Add custom task, e.g. Call friend in English...')}"
+            <input
+              type="text"
+              id="new-task-title"
+              class="chat-text-input"
+              style="background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);"
+              placeholder="${i18n.t('tracker.taskName', 'Add custom task, e.g. Speak 5 mins with a friend...')}"
               required
             />
             <button type="submit" class="btn btn-primary btn-sm">
@@ -136,16 +139,15 @@ export function renderTracker(router) {
         </div>
       ` : ''}
 
-      <!-- Tab 2: Vocabulary Vault -->
       ${currentTab === 'vocab' ? `
         <div class="card" style="margin-bottom: var(--space-6);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4);">
             <h3>${i18n.t('tracker.vocabVault', 'Saved Vocabulary Vault')}</h3>
-            <input 
-              type="text" 
-              id="vocab-search-input" 
-              class="chat-text-input" 
-              style="max-width: 260px; background: var(--color-bg); padding: var(--space-2); border-radius: var(--radius-sm);"
+            <input
+              type="text"
+              id="vocab-search-input"
+              class="chat-text-input"
+              style="max-width: 260px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);"
               placeholder="Search words..."
               value="${vocabSearch}"
             />
@@ -162,7 +164,7 @@ export function renderTracker(router) {
                   <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                     <div class="vocab-word">${v.word}</div>
                     <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(v.word)}" title="Hear pronunciation">
-                      🔊
+                      ${ICONS.speaker}
                     </button>
                   </div>
                   <div class="vocab-meaning">${v.meaning}</div>
@@ -179,7 +181,6 @@ export function renderTracker(router) {
         </div>
       ` : ''}
 
-      <!-- Tab 3: Mistake Log -->
       ${currentTab === 'mistakes' ? `
         <div class="card" style="margin-bottom: var(--space-6);">
           <h3 style="margin-bottom: var(--space-4); color: var(--color-navy);">
@@ -188,20 +189,25 @@ export function renderTracker(router) {
 
           ${mistakes.length === 0 ? `
             <p style="text-align: center; padding: var(--space-6); color: var(--color-text-muted);">
-              No logged mistakes yet. When the AI Coach detects grammar corrections, they are recorded here for review!
+              No logged corrections yet. Practice with the AI Coach and helpful improvements will appear here!
             </p>
           ` : `
             <div style="display: flex; flex-direction: column; gap: var(--space-3);">
               ${mistakes.map(m => `
-                <div style="padding: var(--space-4); background: var(--color-bg); border-radius: var(--radius-md); border-inline-start: 4px solid #b91c1c;">
+                <div style="padding: var(--space-4); background: var(--color-bg); border-radius: var(--radius-md); border-inline-start: 4px solid var(--color-green);">
                   <div style="font-size: var(--text-sm); color: #991b1b; text-decoration: line-through; margin-bottom: 2px;">
                     "${m.original}"
                   </div>
-                  <div style="font-size: var(--text-base); color: var(--color-green); font-weight: 700; margin-bottom: var(--space-2);">
-                    ✓ "${m.corrected}"
+                  <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: var(--space-2);">
+                    <div style="font-size: var(--text-base); color: var(--color-green-hover); font-weight: 700;">
+                      "${m.corrected}"
+                    </div>
+                    <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(m.corrected)}" title="Hear corrected sentence">
+                      ${ICONS.speaker}
+                    </button>
                   </div>
                   <div style="font-size: var(--text-xs); color: var(--color-navy);">
-                    💡 ${m.explanation}
+                    ${m.explanation}
                   </div>
                 </div>
               `).join('')}
@@ -217,16 +223,10 @@ export function renderTracker(router) {
   function attachEvents() {
     container.querySelector('#back-home-btn').addEventListener('click', () => router.navigate('home'));
 
-    // Tabs
-    const tabTasks = container.querySelector('#tab-tasks-btn');
-    const tabVocab = container.querySelector('#tab-vocab-btn');
-    const tabMistakes = container.querySelector('#tab-mistakes-btn');
+    container.querySelector('#tab-tasks-btn').addEventListener('click', () => { currentTab = 'tasks'; renderDom(); });
+    container.querySelector('#tab-vocab-btn').addEventListener('click', () => { currentTab = 'vocab'; renderDom(); });
+    container.querySelector('#tab-mistakes-btn').addEventListener('click', () => { currentTab = 'mistakes'; renderDom(); });
 
-    if (tabTasks) tabTasks.addEventListener('click', () => { currentTab = 'tasks'; renderDom(); });
-    if (tabVocab) tabVocab.addEventListener('click', () => { currentTab = 'vocab'; renderDom(); });
-    if (tabMistakes) tabMistakes.addEventListener('click', () => { currentTab = 'mistakes'; renderDom(); });
-
-    // Task toggles
     container.querySelectorAll('.task-checkbox').forEach(cb => {
       cb.addEventListener('change', () => {
         storage.toggleTask(cb.dataset.id);
@@ -234,7 +234,6 @@ export function renderTracker(router) {
       });
     });
 
-    // Delete custom task
     container.querySelectorAll('.delete-task-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         storage.deleteTask(btn.dataset.id);
@@ -242,7 +241,6 @@ export function renderTracker(router) {
       });
     });
 
-    // Add custom task form
     const form = container.querySelector('#custom-task-form');
     if (form) {
       form.addEventListener('submit', (e) => {
@@ -256,15 +254,14 @@ export function renderTracker(router) {
       });
     }
 
-    // Vocab search
     const searchInput = container.querySelector('#vocab-search-input');
     if (searchInput) {
       searchInput.addEventListener('input', (e) => {
         vocabSearch = e.target.value;
         const data = storage.get();
-        const filtered = data.vocabulary.filter(v => 
+        const filtered = data.vocabulary.filter(v =>
           v.word.toLowerCase().includes(vocabSearch.toLowerCase()) ||
-          v.nativeMeaning.toLowerCase().includes(vocabSearch.toLowerCase())
+          (v.nativeMeaning || '').toLowerCase().includes(vocabSearch.toLowerCase())
         );
         const grid = container.querySelector('.vocab-grid');
         if (grid) {
@@ -272,7 +269,7 @@ export function renderTracker(router) {
             <div class="vocab-card">
               <div style="display: flex; justify-content: space-between; align-items: flex-start;">
                 <div class="vocab-word">${v.word}</div>
-                <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(v.word)}">🔊</button>
+                <button class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(v.word)}">${ICONS.speaker}</button>
               </div>
               <div class="vocab-meaning">${v.meaning}</div>
               <div class="vocab-native">${v.nativeMeaning}</div>
