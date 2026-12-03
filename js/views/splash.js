@@ -1,6 +1,5 @@
 /**
- * SpeakSmart - Splash View
- * Screen 1: Splash screen with the official bridge logo SVG and wordmark.
+ * SpeakSmart v2 - Splash Screen
  */
 
 import { APP_CONFIG } from '../config.js';
@@ -11,7 +10,7 @@ export function renderSplash(router) {
   container.className = 'splash-view';
 
   container.innerHTML = `
-    <div class="splash-logo-wrap" style="width: 120px; height: 88px;">
+    <div class="splash-logo-wrap">
       ${APP_CONFIG.logoSvg}
     </div>
     <h1 class="splash-title">
@@ -20,26 +19,19 @@ export function renderSplash(router) {
     <p class="splash-tagline">${APP_CONFIG.tagline}</p>
   `;
 
-  // Auto transition after 1.4 seconds
-  const timer = setTimeout(() => {
-    navigateNext();
-  }, 1400);
+  const timer = setTimeout(goNext, 1100);
 
   container.addEventListener('click', () => {
     clearTimeout(timer);
-    navigateNext();
+    goNext();
   });
 
-  function navigateNext() {
+  function goNext() {
     const data = storage.get();
-    if (!data.profile.hasSeenIntro) {
-      router.navigate('intro');
-    } else if (!data.profile.nativeLanguage) {
-      router.navigate('lang-picker');
-    } else if (!data.profile.levelTestCompleted) {
-      router.navigate('level-test');
+    if (!data.profile.hasOnboarded) {
+      router.navigate('welcome');
     } else {
-      router.navigate('home');
+      router.navigate('speak');
     }
   }
 

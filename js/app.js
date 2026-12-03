@@ -1,26 +1,20 @@
 /**
- * SpeakSmart - Main Application Orchestrator & Client Router
- * Pure ES Modules, zero external framework dependencies.
+ * SpeakSmart v2 - Application Orchestrator & Studio Router
+ * 4 focused spaces: Speak (Hero Voice Room), Sound Lab, Wordbook, Journey.
  */
 
 import { APP_CONFIG } from './config.js';
-import { storage } from './storage.js';
 import { i18n } from './i18n.js';
 import { ICONS } from './icons.js';
+import { speech } from './speech.js';
+import { micMeter } from './audio-meter.js';
 
-// View modules
 import { renderSplash } from './views/splash.js';
-import { renderIntro } from './views/intro.js';
-import { renderLangPicker } from './views/lang-picker.js';
-import { renderLevelTest } from './views/level-test.js';
-import { renderHome } from './views/home.js';
-import { renderCoachEnglish } from './views/coach-english.js';
-import { renderCoachBilingual } from './views/coach-bilingual.js';
-import { renderInterview } from './views/interview.js';
-import { renderPronunciationView } from './views/pronunciation-view.js';
-import { renderDoubtSolver } from './views/doubt-solver.js';
-import { renderTracker } from './views/tracker.js';
-import { renderProfile } from './views/profile.js';
+import { renderWelcome } from './views/welcome.js';
+import { renderSpeakRoom } from './views/speak-room.js';
+import { renderSoundLab } from './views/sound-lab.js';
+import { renderWordbook } from './views/wordbook.js';
+import { renderJourney } from './views/journey.js';
 
 class AppRouter {
   constructor() {
@@ -29,17 +23,11 @@ class AppRouter {
     this.appRoot = document.getElementById('app');
     this.routes = {
       'splash': renderSplash,
-      'intro': renderIntro,
-      'lang-picker': renderLangPicker,
-      'level-test': renderLevelTest,
-      'home': renderHome,
-      'coach-english': renderCoachEnglish,
-      'coach-bilingual': renderCoachBilingual,
-      'interview': renderInterview,
-      'pronunciation': renderPronunciationView,
-      'doubt-solver': renderDoubtSolver,
-      'tracker': renderTracker,
-      'profile': renderProfile
+      'welcome': renderWelcome,
+      'speak': renderSpeakRoom,
+      'sound-lab': renderSoundLab,
+      'wordbook': renderWordbook,
+      'journey': renderJourney
     };
 
     window.addEventListener('hashchange', () => {
@@ -56,9 +44,12 @@ class AppRouter {
 
   navigate(route, updateHash = true, params = {}) {
     if (!this.routes[route]) {
-      console.warn(`Route ${route} not found, falling back to home.`);
-      route = 'home';
+      route = 'speak';
     }
+    micMeter.stop();
+    speech.stopListening();
+    speech.stopSpeaking();
+
     this.currentRoute = route;
     this.routeParams = params || {};
     if (updateHash) {
@@ -69,7 +60,7 @@ class AppRouter {
   }
 
   isChromeHidden() {
-    return ['splash', 'intro', 'lang-picker', 'level-test'].includes(this.currentRoute);
+    return ['splash', 'welcome'].includes(this.currentRoute);
   }
 
   render() {
@@ -84,118 +75,62 @@ class AppRouter {
     const layout = document.createElement('div');
     layout.className = 'app-layout';
 
-    const data = storage.get();
     const nativeMeta = i18n.getLanguageMeta();
     const uiInEn = i18n.isUiInEnglish();
-    const isPracticeActive = ['coach-english', 'coach-bilingual', 'interview', 'pronunciation', 'doubt-solver'].includes(this.currentRoute);
 
-    const uiToggleHtml = nativeMeta.id !== 'en' ? `
-      <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 4px; background: var(--color-bg); border: 1px solid var(--color-card-border); border-radius: var(--radius-md);">
-        <button type="button" class="btn btn-sm ui-mode-btn ${!uiInEn ? 'btn-primary' : 'btn-ghost'}" data-ui="native" style="flex: 1; min-height: 36px; padding: 0.25rem 0.5rem; font-size: var(--text-xs);">
-          ${nativeMeta.nativeName}
-        </button>
-        <button type="button" class="btn btn-sm ui-mode-btn ${uiInEn ? 'btn-primary' : 'btn-ghost'}" data-ui="en" style="flex: 1; min-height: 36px; padding: 0.25rem 0.5rem; font-size: var(--text-xs);">
-          English
-        </button>
-      </div>
-    ` : '';
+    const navItems = [
+      { id: 'speak', label: uiInEn ? 'Speak' : i18n.t('nav.practice', 'Speak'), icon: ICONS.mic },
+      { id: 'sound-lab', label: uiInEn ? 'Sound Lab' : i18n.t('pronounce.title', 'Sound Lab'), icon: ICONS.target },
+      { id: 'wordbook', label: uiInEn ? 'Wordbook' : i18n.t('tracker.vocabVault', 'Wordbook'), icon: ICONS.book },
+      { id: 'journey', label: uiInEn ? 'Journey' : i18n.t('nav.tracker', 'Journey'), icon: ICONS.tracker }
+    ];
 
     layout.innerHTML = `
-      <!-- Desktop Sidebar -->
-      <aside class="desktop-sidebar">
-        <div class="brand-header" id="sidebar-logo-btn">
-          ${APP_CONFIG.logoSvg}
-          <div class="brand-text-group">
-            <div class="brand-wordmark">
-              <span class="wordmark-speak">${APP_CONFIG.nameWordmark.first}</span><span class="wordmark-smart" style="color: var(--color-amber-text);">${APP_CONFIG.nameWordmark.second}</span>
-            </div>
-            <span class="brand-tagline">${APP_CONFIG.tagline}</span>
-          </div>
-        </div>
-
-        <nav class="sidebar-nav" aria-label="Main navigation">
-          <button class="sidebar-link ${this.currentRoute === 'home' ? 'active' : ''}" data-route="home">
-            <span class="nav-icon">${ICONS.home}</span>
-            <span>${i18n.t('nav.home', 'Home')}</span>
-          </button>
-          <button class="sidebar-link ${isPracticeActive ? 'active' : ''}" data-route="coach-english">
-            <span class="nav-icon">${ICONS.mic}</span>
-            <span>${i18n.t('nav.practice', 'Practice')}</span>
-          </button>
-          <button class="sidebar-link ${this.currentRoute === 'tracker' ? 'active' : ''}" data-route="tracker">
-            <span class="nav-icon">${ICONS.tracker}</span>
-            <span>${i18n.t('nav.tracker', 'Tracker')}</span>
-          </button>
-          <button class="sidebar-link ${this.currentRoute === 'profile' ? 'active' : ''}" data-route="profile">
-            <span class="nav-icon">${ICONS.profile}</span>
-            <span>${i18n.t('nav.profile', 'Profile')}</span>
-          </button>
-        </nav>
-
-        <div class="sidebar-footer">
-          <div class="sidebar-level-pill">
-            <span style="display: inline-flex; align-items: center; gap: 6px;">${ICONS.award} ${i18n.t('home.levelBadge', 'Level')}</span>
-            <span>${data.profile.level || 'Basic'}</span>
-          </div>
-          ${uiToggleHtml}
-          <button class="lang-badge-btn" id="sidebar-lang-btn">
-            <span style="display: inline-flex; align-items: center; gap: 6px;">
-              ${ICONS.globe}
-              <span>${nativeMeta.nativeName}</span>
-            </span>
-            <span style="font-size: var(--text-xs); color: var(--color-green);">${i18n.t('profile.changeLang', 'Switch')}</span>
-          </button>
-        </div>
-      </aside>
-
-      <!-- Main Content Container -->
-      <div class="main-wrapper">
-        <!-- Mobile Top Bar -->
-        <header class="mobile-top-bar">
-          <div class="brand-header" id="mobile-logo-btn">
+      <!-- Top Studio Header (Desktop + Mobile) -->
+      <header class="studio-topbar">
+        <div class="studio-topbar-inner">
+          <div class="brand-header" id="topbar-logo-btn">
             ${APP_CONFIG.logoSvg}
             <div class="brand-text-group">
-              <div class="brand-wordmark" style="font-size: 1.25rem;">
-                <span class="wordmark-speak">${APP_CONFIG.nameWordmark.first}</span><span class="wordmark-smart" style="color: var(--color-amber-text);">${APP_CONFIG.nameWordmark.second}</span>
+              <div class="brand-wordmark">
+                <span class="wordmark-speak">${APP_CONFIG.nameWordmark.first}</span><span class="wordmark-smart">${APP_CONFIG.nameWordmark.second}</span>
               </div>
+              <span class="brand-tagline">${APP_CONFIG.tagline}</span>
             </div>
           </div>
-          <div style="display: flex; align-items: center; gap: 6px;">
-            ${nativeMeta.id !== 'en' ? `
-              <button class="btn btn-outline btn-sm" id="mobile-ui-toggle-btn" style="min-height: 44px; padding: 0.35rem 0.65rem; font-size: var(--text-xs);" title="Toggle UI between English and Native">
-                ${uiInEn ? 'UI: EN' : `UI: ${nativeMeta.id.toUpperCase()}`}
+
+          <nav class="desktop-top-nav" aria-label="Main navigation">
+            ${navItems.map(item => `
+              <button type="button" class="top-nav-pill ${this.currentRoute === item.id ? 'active' : ''}" data-route="${item.id}">
+                ${item.icon}
+                <span>${item.label}</span>
               </button>
-            ` : ''}
-            <button class="btn btn-outline btn-sm" id="mobile-lang-btn" style="min-height: 44px; padding: 0.35rem 0.75rem;">
+            `).join('')}
+          </nav>
+
+          <div class="topbar-controls">
+            <button type="button" class="bridge-pill-btn" id="topbar-ui-toggle" title="Switch UI between English and Native">
               ${ICONS.globe}
-              <span>${nativeMeta.nativeName}</span>
+              <span>${uiInEn ? `EN &bull; ${nativeMeta.nativeName}` : nativeMeta.nativeName}</span>
             </button>
           </div>
-        </header>
+        </div>
+      </header>
 
-        <!-- View Content Mount Point -->
+      <!-- Main Stage -->
+      <div class="main-wrapper">
         <main class="main-content" id="view-content-mount"></main>
-
-        <!-- Mobile Bottom Nav -->
-        <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
-          <button class="nav-bottom-item ${this.currentRoute === 'home' ? 'active' : ''}" data-route="home">
-            <span class="bottom-nav-icon">${ICONS.home}</span>
-            <span class="bottom-nav-label">${i18n.t('nav.home', 'Home')}</span>
-          </button>
-          <button class="nav-bottom-item ${isPracticeActive ? 'active' : ''}" data-route="coach-english">
-            <span class="bottom-nav-icon">${ICONS.mic}</span>
-            <span class="bottom-nav-label">${i18n.t('nav.practice', 'Practice')}</span>
-          </button>
-          <button class="nav-bottom-item ${this.currentRoute === 'tracker' ? 'active' : ''}" data-route="tracker">
-            <span class="bottom-nav-icon">${ICONS.tracker}</span>
-            <span class="bottom-nav-label">${i18n.t('nav.tracker', 'Tracker')}</span>
-          </button>
-          <button class="nav-bottom-item ${this.currentRoute === 'profile' ? 'active' : ''}" data-route="profile">
-            <span class="bottom-nav-icon">${ICONS.profile}</span>
-            <span class="bottom-nav-label">${i18n.t('nav.profile', 'Profile')}</span>
-          </button>
-        </nav>
       </div>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+        ${navItems.map(item => `
+          <button type="button" class="nav-bottom-item ${this.currentRoute === item.id ? 'active' : ''}" data-route="${item.id}">
+            <span class="bottom-nav-icon">${item.icon}</span>
+            <span class="bottom-nav-label">${item.label}</span>
+          </button>
+        `).join('')}
+      </nav>
     `;
 
     const mount = layout.querySelector('#view-content-mount');
@@ -208,30 +143,10 @@ class AppRouter {
       });
     });
 
-    const sidebarLogo = layout.querySelector('#sidebar-logo-btn');
-    if (sidebarLogo) sidebarLogo.addEventListener('click', () => this.navigate('home'));
-
-    const mobileLogo = layout.querySelector('#mobile-logo-btn');
-    if (mobileLogo) mobileLogo.addEventListener('click', () => this.navigate('home'));
-
-    const sidebarLang = layout.querySelector('#sidebar-lang-btn');
-    if (sidebarLang) sidebarLang.addEventListener('click', () => this.navigate('lang-picker'));
-
-    const mobileLang = layout.querySelector('#mobile-lang-btn');
-    if (mobileLang) mobileLang.addEventListener('click', () => this.navigate('lang-picker'));
-
-    layout.querySelectorAll('.ui-mode-btn').forEach(btn => {
-      btn.addEventListener('click', () => {
-        i18n.setUiInEnglish(btn.dataset.ui === 'en');
-      });
+    layout.querySelector('#topbar-logo-btn')?.addEventListener('click', () => this.navigate('speak'));
+    layout.querySelector('#topbar-ui-toggle')?.addEventListener('click', () => {
+      i18n.setUiInEnglish(!i18n.isUiInEnglish());
     });
-
-    const mobileUiToggle = layout.querySelector('#mobile-ui-toggle-btn');
-    if (mobileUiToggle) {
-      mobileUiToggle.addEventListener('click', () => {
-        i18n.setUiInEnglish(!i18n.isUiInEnglish());
-      });
-    }
 
     this.appRoot.appendChild(layout);
   }
@@ -250,5 +165,5 @@ async function bootstrap() {
 }
 
 bootstrap().catch(err => {
-  console.error('Failed to initialize SpeakSmart app:', err);
+  console.error('Failed to initialize SpeakSmart:', err);
 });

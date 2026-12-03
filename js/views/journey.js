@@ -1,0 +1,443 @@
+/**
+ * SpeakSmart v2 - Journey Hub
+ * 1. 7-Day Weekly Speaking Rhythm + Daily Habit Tasks
+ * 2. Quick Grammar & Translation Doubt Helper (Native / Hinglish)
+ * 3. Optional 5-Question Level Calibration Check
+ * 4. Native Helper Language, UI Display Language, Speech Rate, & Local AI Key
+ */
+
+import { APP_CONFIG } from '../config.js';
+import { storage } from '../storage.js';
+import { i18n } from '../i18n.js';
+import { speech } from '../speech.js';
+import { ai } from '../ai.js';
+import { ICONS } from '../icons.js';
+import { escapeHtml } from '../micro-ux.js';
+
+const LEVEL_QUESTIONS = [
+  {
+    q: 'Choose the most natural way to introduce yourself in a meeting:',
+    opts: ['Myself Amit, coming from Pune.', 'Hello, I am Amit and I am from Pune.', 'I am Amit and I belongs to Pune.', 'Hello, my self Amit.'],
+    ans: 1,
+    why: 'Start professionally with "Hello, I am..." rather than "Myself...".'
+  },
+  {
+    q: 'Select the right preposition: "She has been working here ___ 2021."',
+    opts: ['for', 'since', 'from', 'until'],
+    ans: 1,
+    why: 'Use "since" for a specific starting point (2021) and "for" for a duration (3 years).'
+  },
+  {
+    q: 'Choose the right verb: "Neither of the candidates ___ available today."',
+    opts: ['is', 'are', 'were', 'have been'],
+    ans: 0,
+    why: '"Neither of..." always takes a singular verb ("is" / "was").'
+  },
+  {
+    q: 'What does "Articulate" mean in communication?',
+    opts: ['Speaking very fast', 'Expressing ideas clearly and effectively', 'Using tough words', 'Speaking loudly'],
+    ans: 1,
+    why: 'Articulate means expressing your thoughts clearly and smoothly.'
+  },
+  {
+    q: 'Complete: "If I had seen your message earlier, I ___ replied."',
+    opts: ['will have', 'would have', 'would had', 'should'],
+    ans: 1,
+    why: 'In past hypothetical conditionals (If + had + V3), use "would have + V3".'
+  }
+];
+
+export function renderJourney(router) {
+  const container = document.createElement('div');
+  container.className = 'journey-shell view-enter';
+
+  let activeSection = 'habit'; // 'habit', 'doubt', 'level', 'settings'
+  let doubtHistory = [];
+  let doubtLoading = false;
+  let doubtError = null;
+  let keySavedNotice = false;
+
+  // Optional level quiz state
+  let quizStep = 0;
+  let quizScore = 0;
+  let quizSelected = null;
+  let quizAnswered = false;
+  let quizDone = false;
+
+  function getLast7Days() {
+    const days = [];
+    const activeSet = new Set(storage.get().stats.activeDates || []);
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date();
+      d.setDate(d.getDate() - i);
+      const iso = d.toISOString().split('T')[0];
+      days.push({
+        label: dayNames[d.getDay()],
+        dateNum: d.getDate(),
+        done: activeSet.has(iso),
+        isToday: i === 0
+      });
+    }
+    return days;
+  }
+
+  function renderDom() {
+    const data = storage.get();
+    const stats = data.stats;
+    const tasks = data.tasks;
+    const profile = data.profile;
+    const settings = data.settings;
+    const nativeMeta = i18n.getLanguageMeta();
+    const weekDays = getLast7Days();
+
+    container.innerHTML = `
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3);">
+        <div>
+          <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.tracker} Your Journey</span>
+          <h1 class="serif-heading" style="margin-bottom: 4px;">Daily Rhythm &amp; Coach Help</h1>
+          <p style="font-size: var(--text-sm); margin-bottom: 0;">
+            Build a steady speaking habit, ask grammar doubts in ${escapeHtml(nativeMeta.nativeName)}, or tune your settings.
+          </p>
+        </div>
+
+        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+          <button type="button" class="btn btn-sm ${activeSection === 'habit' ? 'btn-navy' : 'btn-outline'}" data-sec="habit">Habit &amp; Tasks</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'doubt' ? 'btn-navy' : 'btn-outline'}" data-sec="doubt">Ask a Doubt</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'level' ? 'btn-navy' : 'btn-outline'}" data-sec="level">Level Check</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'settings' ? 'btn-navy' : 'btn-outline'}" data-sec="settings">Settings</button>
+        </div>
+      </div>
+
+      ${activeSection === 'habit' ? `
+        <!-- 7-Day Rhythm Card -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-4);">
+            <div>
+              <h3 style="margin-bottom: 2px;">This Week's Speaking Rhythm</h3>
+              <span style="font-size: var(--text-xs); color: var(--color-text-muted);">
+                ${stats.streak} day streak &bull; ${stats.minutesSpoken} total mins spoken &bull; ${data.vocabulary.length} words saved
+              </span>
+            </div>
+            <span class="badge badge-amber">${ICONS.flame} ${stats.streak}d Streak</span>
+          </div>
+
+          <div class="week-rhythm-grid">
+            ${weekDays.map(wd => `
+              <div class="day-dot-card ${wd.done ? 'done' : ''} ${wd.isToday ? 'today' : ''}">
+                <div>${wd.label}</div>
+                <div style="font-size: 1rem; font-weight: 800; margin-block: 3px;">${wd.dateNum}</div>
+                <div style="display: inline-flex; justify-content: center;">
+                  ${wd.done ? ICONS.check : '&bull;'}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        </div>
+
+        <!-- Daily Rituals Checklist -->
+        <div class="card">
+          <h3 style="margin-bottom: var(--space-3);">Today's Speaking Checklist</h3>
+          ${tasks.map(t => `
+            <div class="task-item ${t.completed ? 'completed' : ''}">
+              <label style="display: flex; align-items: center; gap: var(--space-3); cursor: pointer; flex: 1;">
+                <input type="checkbox" class="task-checkbox" data-id="${escapeHtml(t.id)}" ${t.completed ? 'checked' : ''} style="width: 20px; height: 20px; accent-color: var(--color-green);" />
+                <div>
+                  <span class="task-title-text" style="font-weight: 600; color: var(--color-navy);">${escapeHtml(t.title)}</span>
+                  ${t.target > 1 ? `<div style="font-size: var(--text-xs); color: var(--color-text-muted);">Progress: ${t.current} / ${t.target}</div>` : ''}
+                </div>
+              </label>
+              ${t.isCustom ? `
+                <button type="button" class="btn btn-ghost btn-sm delete-task-btn" data-id="${escapeHtml(t.id)}" style="color: var(--color-danger);">
+                  ${ICONS.trash}
+                </button>
+              ` : ''}
+            </div>
+          `).join('')}
+
+          <form id="custom-task-form" style="display: flex; gap: 8px; margin-top: var(--space-4);">
+            <input type="text" id="new-task-title" class="chat-text-input" style="background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);" placeholder="Add personal daily goal (e.g. Speak 3 mins before dinner)..." required />
+            <button type="submit" class="btn btn-primary btn-sm">+ Add</button>
+          </form>
+        </div>
+      ` : ''}
+
+      ${activeSection === 'doubt' ? `
+        <div class="card">
+          <h3 style="margin-bottom: 4px;">Quick Grammar &amp; Phrasing Helper</h3>
+          <p style="font-size: var(--text-sm); margin-bottom: var(--space-3);">
+            Ask any question in English, Hinglish, or ${escapeHtml(nativeMeta.nativeName)}.
+          </p>
+
+          <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--space-4);">
+            ${["How do I politely say I need more time?", "When to use 'since' vs 'for'?", "Difference between 'say' and 'tell'?"].map(q => `
+              <button type="button" class="stress-pill sample-doubt-btn" data-q="${escapeHtml(q)}">${escapeHtml(q)}</button>
+            `).join('')}
+          </div>
+
+          <div class="chat-input-bar">
+            <input type="text" id="doubt-input" class="chat-text-input" placeholder="Ask e.g. 'How to ask for leave politely in English?'" ${doubtLoading ? 'disabled' : ''} />
+            <button type="button" id="ask-doubt-btn" class="btn btn-primary btn-sm" ${doubtLoading ? 'disabled' : ''}>
+              ${ICONS.send}
+              <span>${doubtLoading ? 'Thinking...' : 'Ask'}</span>
+            </button>
+          </div>
+        </div>
+
+        ${doubtError ? `
+          <div class="alert-banner alert-danger">
+            <span>${ICONS.alert}</span>
+            <div><strong>AI is unavailable, try again.</strong> ${escapeHtml(doubtError)}</div>
+          </div>
+        ` : ''}
+
+        ${doubtHistory.map(item => `
+          <div class="card" style="border-inline-start: 4px solid var(--color-green);">
+            <div style="font-weight: 700; color: var(--color-navy); margin-bottom: 8px;">"${escapeHtml(item.q)}"</div>
+            <p style="color: var(--color-navy); margin-bottom: var(--space-3);">${escapeHtml(item.a.directAnswer)}</p>
+            ${(item.a.englishExamples || []).map(ex => `
+              <div style="display: flex; justify-content: space-between; align-items: center; background: var(--color-bg); padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 6px;">
+                <div>
+                  <strong style="color: var(--color-navy);">"${escapeHtml(ex.sentence)}"</strong>
+                  <div style="font-size: var(--text-xs); color: var(--color-text-muted);">${escapeHtml(ex.meaning)}</div>
+                </div>
+                <button type="button" class="chat-audio-btn doubt-hear-btn" data-text="${encodeURIComponent(ex.sentence)}">${ICONS.speaker}</button>
+              </div>
+            `).join('')}
+            ${item.a.proTip ? `
+              <div style="font-size: var(--text-xs); color: #825403; background: var(--color-amber-light); padding: 8px 12px; border-radius: var(--radius-sm); margin-top: 8px;">
+                <strong>Tip:</strong> ${escapeHtml(item.a.proTip)}
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      ` : ''}
+
+      ${activeSection === 'level' ? `
+        <div class="card">
+          ${quizDone ? `
+            <div style="text-align: center; padding: var(--space-4);">
+              <div class="icon-pill icon-pill-green" style="width: 56px; height: 56px; margin-inline: auto; margin-bottom: 12px;">${ICONS.award}</div>
+              <h2 class="serif-heading">Calibrated Level: <span style="color: var(--color-green);">${escapeHtml(profile.level)}</span></h2>
+              <p>You scored ${quizScore} out of ${LEVEL_QUESTIONS.length}. Your Speaking Room coach adapts automatically to this level.</p>
+              <button type="button" id="retake-quiz-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retake Check</button>
+            </div>
+          ` : `
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-3);">
+              <span class="badge badge-navy">Optional Level Calibration</span>
+              <span style="font-size: var(--text-xs); font-weight: 700; color: var(--color-green);">Question ${quizStep + 1} / ${LEVEL_QUESTIONS.length}</span>
+            </div>
+            <h3 style="margin-bottom: var(--space-4);">${escapeHtml(LEVEL_QUESTIONS[quizStep].q)}</h3>
+            ${LEVEL_QUESTIONS[quizStep].opts.map((opt, idx) => {
+              const cls = quizAnswered
+                ? (idx === LEVEL_QUESTIONS[quizStep].ans ? 'correct' : (idx === quizSelected ? 'wrong' : ''))
+                : '';
+              return `
+                <button type="button" class="test-option-btn ${cls}" data-idx="${idx}" ${quizAnswered ? 'disabled' : ''}>
+                  <span>${escapeHtml(opt)}</span>
+                </button>
+              `;
+            }).join('')}
+            ${quizAnswered ? `
+              <div style="background: var(--color-bg); border-inline-start: 4px solid var(--color-green); padding: var(--space-3); border-radius: var(--radius-sm); margin-top: 12px; font-size: var(--text-sm);">
+                ${escapeHtml(LEVEL_QUESTIONS[quizStep].why)}
+              </div>
+              <div style="text-align: end; margin-top: var(--space-4);">
+                <button type="button" id="next-quiz-btn" class="btn btn-primary btn-sm">
+                  ${quizStep < LEVEL_QUESTIONS.length - 1 ? 'Next Question' : 'Save My Level'}
+                </button>
+              </div>
+            ` : ''}
+          `}
+        </div>
+      ` : ''}
+
+      ${activeSection === 'settings' ? `
+        <div class="card">
+          <h3 style="margin-bottom: var(--space-4);">Language &amp; Voice Preferences</h3>
+
+          <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
+            <label style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px;">
+              Native Helper Language (for tips &amp; bilingual bridge)
+            </label>
+            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
+              ${APP_CONFIG.languages.map(l => `
+                <button type="button" class="btn btn-sm ${l.id === nativeMeta.id ? 'btn-primary' : 'btn-outline'} set-native-btn" data-id="${l.id}">
+                  ${escapeHtml(l.nativeName)} (${escapeHtml(l.name)})
+                </button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
+            <div>
+              <strong style="color: var(--color-navy);">Interface Menus Language</strong>
+              <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Keep UI clean in English or switch full menus to ${escapeHtml(nativeMeta.nativeName)}</div>
+            </div>
+            <div style="display: flex; gap: 6px;">
+              <button type="button" id="set-ui-en" class="btn btn-sm ${i18n.isUiInEnglish() ? 'btn-navy' : 'btn-outline'}">English</button>
+              <button type="button" id="set-ui-nat" class="btn btn-sm ${!i18n.isUiInEnglish() ? 'btn-navy' : 'btn-outline'}">${escapeHtml(nativeMeta.nativeName)}</button>
+            </div>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px;">
+              Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.94}</span>x)
+            </label>
+            <input type="range" id="speech-rate-slider" min="0.7" max="1.2" step="0.05" value="${settings.speechRate || 0.94}" style="width: 100%; accent-color: var(--color-green);" />
+          </div>
+        </div>
+
+        <div class="card" style="border: 1px dashed var(--color-card-border);">
+          <h3 style="margin-bottom: 4px;">AI Server &amp; Local Testing Key</h3>
+          <p style="font-size: var(--text-sm); margin-bottom: var(--space-3);">
+            In production on Netlify, your Gemini API key stays on the server. For standalone local testing without <code>.env</code>, you can enter a temporary key below:
+          </p>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <input type="password" id="local-key-input" class="chat-text-input" style="flex: 1; min-width: 220px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md);" placeholder="Optional Gemini API Key" value="${escapeHtml(settings.localApiKey || '')}" />
+            <button type="button" id="save-key-btn" class="btn btn-navy btn-sm">Save Key</button>
+            ${settings.localApiKey ? `<button type="button" id="clear-key-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger);">Clear</button>` : ''}
+          </div>
+          ${keySavedNotice ? `<div style="margin-top: 8px; font-size: var(--text-xs); color: var(--color-green-hover); font-weight: 700;">Saved in browser storage.</div>` : ''}
+        </div>
+      ` : ''}
+    `;
+
+    attachEvents();
+  }
+
+  function attachEvents() {
+    container.querySelectorAll('[data-sec]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activeSection = btn.dataset.sec;
+        renderDom();
+      });
+    });
+
+    container.querySelectorAll('.task-checkbox').forEach(cb => {
+      cb.addEventListener('change', () => {
+        storage.toggleTask(cb.dataset.id);
+        renderDom();
+      });
+    });
+
+    container.querySelectorAll('.delete-task-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        storage.deleteTask(btn.dataset.id);
+        renderDom();
+      });
+    });
+
+    container.querySelector('#custom-task-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const val = container.querySelector('#new-task-title').value.trim();
+      if (val) {
+        storage.addCustomTask(val, 1);
+        renderDom();
+      }
+    });
+
+    // Doubt solver
+    const askDoubt = async (q) => {
+      if (!q || doubtLoading) return;
+      doubtLoading = true;
+      doubtError = null;
+      renderDom();
+      try {
+        const res = await ai.solveDoubt({ question: q, nativeLanguage: i18n.getLanguageMeta().name });
+        doubtHistory.unshift({ q, a: res });
+      } catch (err) {
+        doubtError = err.message || 'AI is unavailable, try again.';
+      } finally {
+        doubtLoading = false;
+        renderDom();
+      }
+    };
+
+    container.querySelector('#ask-doubt-btn')?.addEventListener('click', () => {
+      askDoubt(container.querySelector('#doubt-input').value.trim());
+    });
+    container.querySelector('#doubt-input')?.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') askDoubt(e.target.value.trim());
+    });
+    container.querySelectorAll('.sample-doubt-btn').forEach(b => {
+      b.addEventListener('click', () => askDoubt(b.dataset.q));
+    });
+    container.querySelectorAll('.doubt-hear-btn').forEach(b => {
+      b.addEventListener('click', () => speech.speak(decodeURIComponent(b.dataset.text), { lang: 'en-IN' }));
+    });
+
+    // Level check
+    container.querySelectorAll('.test-option-btn').forEach(b => {
+      b.addEventListener('click', () => {
+        if (quizAnswered) return;
+        quizSelected = parseInt(b.dataset.idx, 10);
+        quizAnswered = true;
+        if (quizSelected === LEVEL_QUESTIONS[quizStep].ans) quizScore++;
+        renderDom();
+      });
+    });
+
+    container.querySelector('#next-quiz-btn')?.addEventListener('click', () => {
+      if (quizStep < LEVEL_QUESTIONS.length - 1) {
+        quizStep++;
+        quizSelected = null;
+        quizAnswered = false;
+      } else {
+        const lvl = quizScore >= 4 ? 'Intermediate' : (quizScore >= 2 ? 'Basic' : 'Beginner');
+        storage.update(d => {
+          d.profile.level = lvl;
+          d.profile.levelTestScore = quizScore;
+          d.profile.levelTestCompleted = true;
+        });
+        quizDone = true;
+      }
+      renderDom();
+    });
+
+    container.querySelector('#retake-quiz-btn')?.addEventListener('click', () => {
+      quizStep = 0;
+      quizScore = 0;
+      quizSelected = null;
+      quizAnswered = false;
+      quizDone = false;
+      renderDom();
+    });
+
+    // Settings
+    container.querySelectorAll('.set-native-btn').forEach(b => {
+      b.addEventListener('click', async () => {
+        await i18n.setLanguage(b.dataset.id);
+        renderDom();
+      });
+    });
+    container.querySelector('#set-ui-en')?.addEventListener('click', async () => {
+      await i18n.setUiInEnglish(true);
+      renderDom();
+    });
+    container.querySelector('#set-ui-nat')?.addEventListener('click', async () => {
+      await i18n.setUiInEnglish(false);
+      renderDom();
+    });
+    container.querySelector('#speech-rate-slider')?.addEventListener('input', (e) => {
+      const val = parseFloat(e.target.value);
+      const lbl = container.querySelector('#rate-label');
+      if (lbl) lbl.textContent = val;
+      storage.update(d => { d.settings.speechRate = val; });
+    });
+    container.querySelector('#save-key-btn')?.addEventListener('click', () => {
+      const val = container.querySelector('#local-key-input').value.trim();
+      storage.update(d => { d.settings.localApiKey = val; });
+      keySavedNotice = true;
+      renderDom();
+    });
+    container.querySelector('#clear-key-btn')?.addEventListener('click', () => {
+      storage.update(d => { d.settings.localApiKey = ''; });
+      keySavedNotice = false;
+      renderDom();
+    });
+  }
+
+  renderDom();
+  return container;
+}

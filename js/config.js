@@ -1,20 +1,18 @@
 /**
  * SpeakSmart - Global Application Configuration
- * All core branding, naming, supported languages, and settings live here.
+ * Brand identity, native bridge languages, daily speaking scenarios, and power words.
  */
 
 export const APP_CONFIG = {
-  // Brand name & tagline in one place for easy renaming
   name: 'SpeakSmart',
   nameWordmark: {
     first: 'Speak',
     second: 'Smart'
   },
   tagline: 'Your AI English coach',
-  description: 'Master spoken English with 1-on-1 AI voice coaching explained in your own native language.',
+  description: 'Build fluent English, crisp pronunciation, and rich vocabulary through daily AI voice conversations bridged from your native language.',
 
-  // Official Overlapping Speech Bubbles Logo:
-  // Green bubble with mic (your voice & native language) overlapping Orange bubble with 'A' (English).
+  // Official Overlapping Speech Bubbles Logo
   logoSvg: `<svg viewBox="0 0 76 56" class="brand-logo-svg" role="img" aria-label="SpeakSmart Logo">
     <g class="logo-bubble-green">
       <path d="M 6 8 C 6 3.6 9.6 0 14 0 L 42 0 C 46.4 0 50 3.6 50 8 L 50 28 C 50 32.4 46.4 36 42 36 L 16 36 L 8 43 L 9.5 36 C 7.3 36 6 34.2 6 32 Z" fill="#12A06B"/>
@@ -29,81 +27,52 @@ export const APP_CONFIG = {
     </g>
   </svg>`,
 
-  // Supported native languages (extensible) with rich cultural & UI details
+  // Native helper languages (extensible)
   languages: [
+    { id: 'mr', name: 'Marathi', nativeName: 'मराठी', glyph: 'म', greeting: 'नमस्कार!', speechCode: 'mr-IN', dir: 'ltr' },
+    { id: 'hi', name: 'Hindi', nativeName: 'हिन्दी', glyph: 'अ', greeting: 'नमस्ते!', speechCode: 'hi-IN', dir: 'ltr' },
+    { id: 'pa', name: 'Punjabi', nativeName: 'ਪੰਜਾਬੀ', glyph: 'ੳ', greeting: 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!', speechCode: 'pa-IN', dir: 'ltr' },
+    { id: 'te', name: 'Telugu', nativeName: 'తెలుగు', glyph: 'అ', greeting: 'నమస్కారం!', speechCode: 'te-IN', dir: 'ltr' },
+    { id: 'ta', name: 'Tamil', nativeName: 'தமிழ்', glyph: 'அ', greeting: 'வணக்கம்!', speechCode: 'ta-IN', dir: 'ltr' },
+    { id: 'bn', name: 'Bengali', nativeName: 'বাংলা', glyph: 'অ', greeting: 'নমস্কার!', speechCode: 'bn-IN', dir: 'ltr' },
+    { id: 'ur', name: 'Urdu', nativeName: 'اردو', glyph: 'ا', greeting: 'آداب!', speechCode: 'ur-IN', dir: 'rtl' }
+  ],
+
+  // Daily speaking scenarios for the Live Speaking Room
+  dailyScenarios: [
     {
-      id: 'mr',
-      name: 'Marathi',
-      nativeName: 'मराठी',
-      glyph: 'म',
-      greeting: 'नमस्कार!',
-      regionNote: 'Maharashtra & Goa',
-      speechCode: 'mr-IN',
-      dir: 'ltr'
+      id: 'daily-talk',
+      label: 'Daily Check-in',
+      opening: 'Good to see you! Tell me in 2 or 3 English sentences: how has your day been so far, and what is one thing on your mind today?',
+      promptHint: 'Casual everyday conversation about your routine and plans'
     },
     {
-      id: 'hi',
-      name: 'Hindi',
-      nativeName: 'हिन्दी',
-      glyph: 'अ',
-      greeting: 'नमस्ते!',
-      regionNote: 'North & Central India',
-      speechCode: 'hi-IN',
-      dir: 'ltr'
+      id: 'work-update',
+      label: 'Work & Office',
+      opening: 'Let us practice workplace clarity. Imagine I am your team lead — how would you explain what you are working on today or ask for one extra day?',
+      promptHint: 'Polite, confident workplace English for standups and managers'
     },
     {
-      id: 'pa',
-      name: 'Punjabi',
-      nativeName: 'ਪੰਜਾਬੀ',
-      glyph: 'ੳ',
-      greeting: 'ਸਤਿ ਸ੍ਰੀ ਅਕਾਲ!',
-      regionNote: 'Punjab & Chandigarh',
-      speechCode: 'pa-IN',
-      dir: 'ltr'
+      id: 'interview-prep',
+      label: 'Job Interview',
+      opening: 'Welcome to a calm interview warm-up! Start by introducing yourself in 3 sentences: your background, one strength, and why you enjoy your field.',
+      promptHint: 'Clear, structured interview answers without memorizing scripts'
     },
     {
-      id: 'te',
-      name: 'Telugu',
-      nativeName: 'తెలుగు',
-      glyph: 'అ',
-      greeting: 'నమస్కారం!',
-      regionNote: 'Telangana & Andhra Pradesh',
-      speechCode: 'te-IN',
-      dir: 'ltr'
+      id: 'real-world',
+      label: 'Real-Life Calls',
+      opening: 'Let us practice a real phone call! Imagine you are calling customer support or a bank about an issue. Go ahead and explain what you need.',
+      promptHint: 'Booking, banking, doctor visits, and customer support calls'
     },
     {
-      id: 'ta',
-      name: 'Tamil',
-      nativeName: 'தமிழ்',
-      glyph: 'அ',
-      greeting: 'வணக்கம்!',
-      regionNote: 'Tamil Nadu & Puducherry',
-      speechCode: 'ta-IN',
-      dir: 'ltr'
-    },
-    {
-      id: 'bn',
-      name: 'Bengali',
-      nativeName: 'বাংলা',
-      glyph: 'অ',
-      greeting: 'নমস্কার!',
-      regionNote: 'West Bengal & Tripura',
-      speechCode: 'bn-IN',
-      dir: 'ltr'
-    },
-    {
-      id: 'ur',
-      name: 'Urdu',
-      nativeName: 'اردو',
-      glyph: 'ا',
-      greeting: 'آداب!',
-      regionNote: 'Right-to-Left (RTL)',
-      speechCode: 'ur-IN',
-      dir: 'rtl'
+      id: 'storytelling',
+      label: 'Tell a Story',
+      opening: 'Storytelling builds true fluency! Tell me about a memorable trip, movie, or family moment from recently — just speak naturally.',
+      promptHint: 'Past-tense fluency and natural descriptive vocabulary'
     }
   ],
 
-  // Daily curated Word of the Day bank for Home screen micro-learning
+  // Curated power words for Wordbook & daily learning
   wordsOfTheDay: [
     {
       word: 'Articulate',
@@ -135,19 +104,6 @@ export const APP_CONFIG = {
     }
   ],
 
-  // Industries for Interview Practice
-  interviewIndustries: [
-    { id: 'it', iconKey: 'it', title: 'Information Technology (IT)', focus: 'Standups, technical clarity & teamwork' },
-    { id: 'bpo', iconKey: 'bpo', title: 'BPO & Customer Support', focus: 'Empathy, active listening & de-escalation' },
-    { id: 'banking', iconKey: 'banking', title: 'Banking & Financial Services', focus: 'Trust, compliance & polite advisory tone' },
-    { id: 'sales', iconKey: 'sales', title: 'Sales & Business Development', focus: 'Pitching value, handling objections & confidence' },
-    { id: 'teaching', iconKey: 'teaching', title: 'Teaching & Education', focus: 'Explaining simply, patience & classroom tone' },
-    { id: 'general', iconKey: 'general', title: 'General HR & Behavioral', focus: 'Introductions, strengths & STAR stories' }
-  ],
-
-  // Storage key and versioned schema
-  storageKey: 'SPEAKSMART_V1',
-
-  // Netlify serverless API endpoint
+  storageKey: 'SPEAKSMART_V2',
   apiEndpoint: '/api/gemini'
 };

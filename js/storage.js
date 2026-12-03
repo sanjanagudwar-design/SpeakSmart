@@ -1,56 +1,60 @@
 /**
- * SpeakSmart - Versioned Local Storage Manager
- * All app data persists under a unified schema without external logins.
+ * SpeakSmart v2 - Versioned Local Storage Manager
+ * Stores learner bridge language, level, daily streak, weekly active dates,
+ * spoken minutes, daily tasks, vocabulary deck, and phrasing upgrades.
  */
 
 import { APP_CONFIG } from './config.js';
 
+function todayIso() {
+  return new Date().toISOString().split('T')[0];
+}
+
 const DEFAULT_STATE = {
-  version: 1,
+  version: 2,
   profile: {
-    nativeLanguage: 'en', // Starts in clean English until user picks native language in Step 3
-    languageSelected: false,
-    uiInEnglish: false,
-    level: null, // Beginner, Basic, Intermediate
-    levelTestScore: null,
+    nativeLanguage: 'hi',
+    uiInEnglish: true, // Clean English UI by default; user can toggle native UI anytime
+    hasOnboarded: false,
+    level: 'Basic',
     levelTestCompleted: false,
-    hasSeenIntro: false
+    levelTestScore: null
   },
   stats: {
     minutesSpoken: 0,
-    wordsLearned: 0,
+    todayMinutes: 0,
+    wordsLearned: 2,
     streak: 1,
-    lastActiveDate: new Date().toISOString().split('T')[0]
+    lastActiveDate: todayIso(),
+    activeDates: [todayIso()]
   },
   tasks: [
-    { id: 'task-voice-5', title: '5 mins AI Voice Conversation', target: 5, current: 0, completed: false, isCustom: false },
-    { id: 'task-words-3', title: 'Save 3 new vocabulary words', target: 3, current: 0, completed: false, isCustom: false },
-    { id: 'task-pronounce-1', title: 'Practice 1 pronunciation sentence', target: 1, current: 0, completed: false, isCustom: false }
+    { id: 'task-voice-5', title: 'Speak 5 mins with AI Coach', target: 5, current: 0, completed: false, isCustom: false },
+    { id: 'task-words-3', title: 'Collect 3 new vocabulary words', target: 3, current: 0, completed: false, isCustom: false },
+    { id: 'task-pronounce-1', title: 'Complete 1 Sound Lab pronunciation drill', target: 1, current: 0, completed: false, isCustom: false }
   ],
   vocabulary: [
     {
       id: 'v1',
       word: 'Articulate',
       meaning: 'Expressing ideas clearly and fluently in speech',
-      nativeMeaning: 'स्पष्ट आणि प्रभावीपणे बोलणे / विचारों को स्पष्टता से व्यक्त करना',
-      example: 'She gave an articulate response in the job interview.',
+      nativeMeaning: 'स्पष्ट व प्रभावीपणे बोलणे / विचारों को स्पष्टता से व्यक्त करना',
+      example: 'She gave an articulate answer in the meeting.',
       dateAdded: new Date().toISOString()
     },
     {
       id: 'v2',
-      word: 'Perseverance',
-      meaning: 'Persistence in doing something despite difficulty',
-      nativeMeaning: 'जिद्द, चिकाटी / लगन और निरंतर प्रयास',
-      example: 'Consistent daily speaking practice requires perseverance.',
+      word: 'Concise',
+      meaning: 'Clear and brief without unnecessary words',
+      nativeMeaning: 'मोजक्या पण नेमक्या शब्दांत / संक्षिप्त और स्पष्ट',
+      example: 'Try to keep your introduction concise and friendly.',
       dateAdded: new Date().toISOString()
     }
   ],
   mistakes: [],
-  interviewHistory: [],
   settings: {
-    speechRate: 0.95,
-    autoPlayVoice: true,
-    localApiKey: '' // optional client override for development
+    speechRate: 0.94,
+    localApiKey: ''
   }
 };
 
@@ -65,14 +69,38 @@ class StorageManager {
     try {
       const stored = localStorage.getItem(this.key);
       if (!stored) {
+        // Migrate vocabulary/stats softly from v1 if present
+        const legacyRaw = localStorage.getItem('SPEAKSMART_V1');
+        if (legacyRaw) {
+          try {
+            const legacy = JSON.parse(legacyRaw);
+            const migrated = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            if (legacy.profile?.nativeLanguage && legacy.profile.nativeLanguage !== 'en') {
+              migrated.profile.nativeLanguage = legacy.profile.nativeLanguage;
+            }
+            if (legacy.settings?.localApiKey) {
+              migrated.settings.localApiKey = legacy.settings.localApiKey;
+            }
+            if (Array.isArray(legacy.vocabulary) && legacy.vocabulary.length) {
+              migrated.vocabulary = legacy.vocabulary;
+              migrated.stats.wordsLearned = legacy.vocabulary.length;
+            }
+            this.save(migrated);
+            return migrated;
+          } catch (e) { /* ignore migration errors */ }
+        }
         this.save(DEFAULT_STATE);
         return JSON.parse(JSON.stringify(DEFAULT_STATE));
       }
       const parsed = JSON.parse(stored);
-      // Merge with default in case new fields were added
-      return { ...DEFAULT_STATE, ...parsed };
+      return {
+        ...DEFAULT_STATE,
+        ...parsed,
+        profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
+        stats: { ...DEFAULT_STATE.stats, ...(parsed.stats || {}) },
+        settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
+      };
     } catch (e) {
-      console.warn('Failed to parse localStorage, resetting to defaults', e);
       return JSON.parse(JSON.stringify(DEFAULT_STATE));
     }
   }
@@ -82,7 +110,7 @@ class StorageManager {
       this.data = data;
       localStorage.setItem(this.key, JSON.stringify(data));
     } catch (e) {
-      console.error('Failed to write to localStorage', e);
+      console.error('Failed to save state', e);
     }
   }
 
@@ -100,80 +128,84 @@ class StorageManager {
     return this.data;
   }
 
-  // Daily Streak Logic
   checkStreak() {
-    const today = new Date().toISOString().split('T')[0];
+    const today = todayIso();
     const lastActive = this.data.stats.lastActiveDate;
-
-    if (!lastActive) {
-      this.data.stats.lastActiveDate = today;
-      this.data.stats.streak = 1;
-      this.save();
-      return;
+    if (!Array.isArray(this.data.stats.activeDates)) {
+      this.data.stats.activeDates = [today];
     }
 
-    if (lastActive === today) {
-      return; // Already recorded today
-    }
+    if (lastActive === today) return;
 
-    const lastDate = new Date(lastActive);
-    const currentDate = new Date(today);
-    const diffTime = Math.abs(currentDate - lastDate);
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+    const diffDays = lastActive
+      ? Math.round((new Date(today) - new Date(lastActive)) / 86400000)
+      : 0;
 
     if (diffDays === 1) {
-      // Consecutive day!
       this.data.stats.streak += 1;
-      this.data.stats.lastActiveDate = today;
-      this.resetDailyTasks();
     } else if (diffDays > 1) {
-      // Streak broken
       this.data.stats.streak = 1;
-      this.data.stats.lastActiveDate = today;
-      this.resetDailyTasks();
     }
+
+    this.data.stats.todayMinutes = 0;
+    this.data.stats.lastActiveDate = today;
+    if (!this.data.stats.activeDates.includes(today)) {
+      this.data.stats.activeDates.push(today);
+      if (this.data.stats.activeDates.length > 30) {
+        this.data.stats.activeDates.shift();
+      }
+    }
+    this.resetDailyTasks();
     this.save();
   }
 
   resetDailyTasks() {
-    this.data.tasks = this.data.tasks.map(t => ({
-      ...t,
-      current: 0,
-      completed: false
-    }));
+    this.data.tasks = this.data.tasks.map(t => ({ ...t, current: 0, completed: false }));
   }
 
   addSpokenSeconds(seconds) {
-    const additionalMins = +(seconds / 60).toFixed(1);
-    this.data.stats.minutesSpoken = +(this.data.stats.minutesSpoken + additionalMins).toFixed(1);
-    
-    // Update daily voice task if present
+    const mins = +(Math.max(0.05, seconds / 60)).toFixed(1);
+    this.data.stats.minutesSpoken = +(this.data.stats.minutesSpoken + mins).toFixed(1);
+    this.data.stats.todayMinutes = +(this.data.stats.todayMinutes + mins).toFixed(1);
+
+    const today = todayIso();
+    if (!this.data.stats.activeDates.includes(today)) {
+      this.data.stats.activeDates.push(today);
+    }
+
     const voiceTask = this.data.tasks.find(t => t.id === 'task-voice-5');
     if (voiceTask) {
-      voiceTask.current = Math.min(voiceTask.target, +(voiceTask.current + additionalMins).toFixed(1));
+      voiceTask.current = Math.min(voiceTask.target, +(voiceTask.current + mins).toFixed(1));
       if (voiceTask.current >= voiceTask.target) voiceTask.completed = true;
     }
     this.save();
   }
 
   addVocabularyWord(wordObj) {
+    if (!wordObj?.word) return false;
     const exists = this.data.vocabulary.some(v => v.word.toLowerCase() === wordObj.word.toLowerCase());
-    if (!exists) {
-      this.data.vocabulary.unshift({
-        id: 'vocab-' + Date.now(),
-        dateAdded: new Date().toISOString(),
-        ...wordObj
-      });
-      this.data.stats.wordsLearned = this.data.vocabulary.length;
+    if (exists) return false;
 
-      // Update words task
-      const wordsTask = this.data.tasks.find(t => t.id === 'task-words-3');
-      if (wordsTask) {
-        wordsTask.current += 1;
-        if (wordsTask.current >= wordsTask.target) wordsTask.completed = true;
-      }
-      this.save();
+    this.data.vocabulary.unshift({
+      id: 'vocab-' + Date.now(),
+      dateAdded: new Date().toISOString(),
+      ...wordObj
+    });
+    this.data.stats.wordsLearned = this.data.vocabulary.length;
+
+    const wordsTask = this.data.tasks.find(t => t.id === 'task-words-3');
+    if (wordsTask) {
+      wordsTask.current += 1;
+      if (wordsTask.current >= wordsTask.target) wordsTask.completed = true;
     }
+    this.save();
+    return true;
+  }
+
+  removeVocabularyWord(id) {
+    this.data.vocabulary = this.data.vocabulary.filter(v => v.id !== id);
+    this.data.stats.wordsLearned = this.data.vocabulary.length;
+    this.save();
   }
 
   logMistake(mistakeObj) {
@@ -182,11 +214,17 @@ class StorageManager {
       dateAdded: new Date().toISOString(),
       ...mistakeObj
     });
-    // Keep max 50 recent mistakes
-    if (this.data.mistakes.length > 50) {
-      this.data.mistakes.pop();
-    }
+    if (this.data.mistakes.length > 50) this.data.mistakes.pop();
     this.save();
+  }
+
+  markPronunciationPracticed() {
+    const task = this.data.tasks.find(t => t.id === 'task-pronounce-1');
+    if (task && !task.completed) {
+      task.current = Math.min(task.target, task.current + 1);
+      if (task.current >= task.target) task.completed = true;
+      this.save();
+    }
   }
 
   addCustomTask(title, target = 1) {
@@ -213,15 +251,6 @@ class StorageManager {
   deleteTask(taskId) {
     this.data.tasks = this.data.tasks.filter(t => t.id !== taskId);
     this.save();
-  }
-
-  markPronunciationPracticed() {
-    const task = this.data.tasks.find(t => t.id === 'task-pronounce-1');
-    if (task && !task.completed) {
-      task.current = Math.min(task.target, task.current + 1);
-      if (task.current >= task.target) task.completed = true;
-      this.save();
-    }
   }
 }
 

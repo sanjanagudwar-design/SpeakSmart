@@ -1,0 +1,305 @@
+/**
+ * SpeakSmart v2 - Sound Lab (Pronunciation & Syllable Clarity Gym)
+ * Includes guided Indian-accent sound drills (V vs W, TH, SH vs S, Stress)
+ * plus a Custom Sentence Tester so learners can rehearse any real-life line.
+ */
+
+import { storage } from '../storage.js';
+import { i18n } from '../i18n.js';
+import { speech } from '../speech.js';
+import { ai } from '../ai.js';
+import { PRACTICE_SENTENCES, PronunciationAnalyzer } from '../pronunciation.js';
+import { ICONS } from '../icons.js';
+import { micMeter } from '../audio-meter.js';
+import { escapeHtml } from '../micro-ux.js';
+
+export function renderSoundLab() {
+  const container = document.createElement('div');
+  container.className = 'sound-lab-shell view-enter';
+
+  let currentIdx = 0;
+  let customMode = false;
+  let customSentence = 'I would like to share a quick update about our project timeline.';
+  let isListening = false;
+  let userTranscript = '';
+  let evaluationResult = null;
+  let aiTips = null;
+  let aiError = null;
+
+  const nativeLang = storage.get().profile.nativeLanguage || 'hi';
+  const nativeMeta = i18n.getLanguageMeta(nativeLang);
+
+  function getActiveTarget() {
+    if (customMode) {
+      return {
+        category: 'Custom Real-Life Sentence',
+        sentence: customSentence,
+        focusSound: 'Speak smoothly at an even pace without rushing endings',
+        stressGuides: [],
+        nativeTipGuide: {
+          [nativeLang]: `Speak calmly and pronounce word endings clearly. Tap "0.72x Slow" first to match the rhythm.`
+        }
+      };
+    }
+    return PRACTICE_SENTENCES[currentIdx];
+  }
+
+  function renderDom() {
+    const item = getActiveTarget();
+    const nativeTip = item.nativeTipGuide?.[nativeLang] || item.nativeTipGuide?.hi || '';
+
+    container.innerHTML = `
+      <div>
+        <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.target} Sound Lab</span>
+        <h1 class="serif-heading" style="margin-bottom: 4px;">Clean Pronunciation &amp; Clarity</h1>
+        <p style="font-size: var(--text-sm); margin-bottom: 0;">
+          Train tricky Indian-English sounds, hear syllable stress, or test any real sentence you need to say.
+        </p>
+      </div>
+
+      <!-- Drill Switcher Tabs -->
+      <div class="drill-tabs">
+        ${PRACTICE_SENTENCES.map((s, idx) => `
+          <button type="button" class="drill-tab ${!customMode && currentIdx === idx ? 'active' : ''}" data-idx="${idx}">
+            ${escapeHtml(s.category)}
+          </button>
+        `).join('')}
+        <button type="button" class="drill-tab ${customMode ? 'active' : ''}" id="custom-mode-tab">
+          + Test Your Own Sentence
+        </button>
+      </div>
+
+      ${customMode ? `
+        <div class="card" style="padding: var(--space-4);">
+          <label style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 6px;">
+            Enter any English sentence to practice:
+          </label>
+          <div class="chat-input-bar" style="padding: 4px 6px 4px 12px;">
+            <input type="text" id="custom-sentence-input" class="chat-text-input" value="${escapeHtml(customSentence)}" />
+            <button type="button" id="apply-custom-btn" class="btn btn-navy btn-sm">Set Line</button>
+          </div>
+        </div>
+      ` : ''}
+
+      <!-- Target Sentence Stage -->
+      <div class="card" style="text-align: center; padding: var(--space-8) var(--space-6);">
+        <span class="badge badge-amber" style="margin-bottom: var(--space-2);">${escapeHtml(item.category)}</span>
+        <div class="target-sentence">
+          ${evaluationResult
+            ? evaluationResult.wordsComparison.map(w => `<span class="word-chip ${w.status}">${escapeHtml(w.word)}</span>`).join(' ')
+            : `"${escapeHtml(item.sentence)}"`
+          }
+        </div>
+
+        <div style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: var(--space-4); display: inline-flex; align-items: center; gap: 6px;">
+          <span style="color: var(--color-green);">${ICONS.target}</span>
+          <span>${escapeHtml(item.focusSound)}</span>
+        </div>
+
+        ${item.stressGuides && item.stressGuides.length ? `
+          <div style="display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-bottom: var(--space-4);">
+            ${item.stressGuides.map(g => `
+              <button type="button" class="stress-pill stress-word-btn" data-word="${escapeHtml(g.word)}" title="Hear syllable stress">
+                <strong>${escapeHtml(g.word)}:</strong>
+                <span style="color: var(--color-green-hover);">${escapeHtml(g.syllables)}</span>
+                ${ICONS.speaker}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+
+        <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+          <button type="button" id="listen-target-btn" class="btn btn-outline btn-sm">
+            ${ICONS.speaker}
+            <span>Listen (Natural)</span>
+          </button>
+          <button type="button" id="listen-slow-btn" class="btn btn-outline btn-sm">
+            ${ICONS.speaker}
+            <span>0.72x Slow</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mic Control Card -->
+      <div class="card" style="text-align: center;">
+        <div class="audio-waveform dark-wave ${isListening ? 'active' : ''}" id="lab-waveform" style="margin-bottom: var(--space-3);">
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+          <div class="wave-bar"></div>
+        </div>
+
+        <div style="display: flex; justify-content: center; margin-bottom: var(--space-3);">
+          <button type="button" id="mic-toggle-btn" class="mic-btn-main ${isListening ? 'listening' : ''}">
+            ${isListening ? ICONS.stop : ICONS.micLarge}
+          </button>
+        </div>
+
+        <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);">
+          ${isListening ? 'Listening... speak the sentence aloud' : 'Tap mic & repeat the sentence clearly'}
+        </div>
+
+        ${userTranscript ? `
+          <div style="background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-3); border-radius: var(--radius-md); margin-top: var(--space-4); font-size: var(--text-sm);">
+            <strong>Heard:</strong> "${escapeHtml(userTranscript)}"
+          </div>
+        ` : ''}
+      </div>
+
+      <!-- Results Card -->
+      ${evaluationResult ? `
+        <div class="card">
+          <div style="display: flex; align-items: center; gap: var(--space-6); flex-wrap: wrap;">
+            <div style="text-align: center;">
+              <div class="score-circle">${evaluationResult.estimatedScore}%</div>
+              <div style="font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-top: 6px;">
+                Estimated Clarity
+              </div>
+            </div>
+
+            <div style="flex: 1; min-width: 240px;">
+              <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--color-green-hover); margin-bottom: 4px;">
+                ${ICONS.lightbulb}
+                <span>Mouth &amp; Sound Guide (${escapeHtml(nativeMeta.nativeName)}):</span>
+              </div>
+              <p style="font-size: var(--text-sm); color: var(--color-navy); margin-bottom: var(--space-2);">
+                ${escapeHtml(nativeTip)}
+              </p>
+              ${aiTips ? `
+                <div style="background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-sm);">
+                  <strong>AI Tip:</strong> ${escapeHtml(aiTips)}
+                </div>
+              ` : (aiError ? `
+                <div style="font-size: var(--text-xs); color: var(--color-text-muted); font-style: italic;">
+                  Showing local phonetic score (connect AI for live syllable coaching).
+                </div>
+              ` : '')}
+              <div style="font-size: var(--text-xs); color: var(--color-text-light); margin-top: 8px;">
+                Note: Score is estimated via speech recognition comparison and AI review.
+              </div>
+            </div>
+          </div>
+        </div>
+      ` : ''}
+    `;
+
+    attachEvents(item);
+  }
+
+  function attachEvents(item) {
+    container.querySelectorAll('.drill-tab[data-idx]').forEach(tab => {
+      tab.addEventListener('click', () => {
+        customMode = false;
+        currentIdx = parseInt(tab.dataset.idx, 10);
+        resetAttempt();
+        renderDom();
+      });
+    });
+
+    container.querySelector('#custom-mode-tab')?.addEventListener('click', () => {
+      customMode = true;
+      resetAttempt();
+      renderDom();
+    });
+
+    container.querySelector('#apply-custom-btn')?.addEventListener('click', () => {
+      const val = container.querySelector('#custom-sentence-input').value.trim();
+      if (val) {
+        customSentence = val;
+        resetAttempt();
+        renderDom();
+      }
+    });
+
+    container.querySelector('#listen-target-btn')?.addEventListener('click', () => {
+      speech.speak(item.sentence, { lang: 'en-IN', rate: 0.92 });
+    });
+
+    container.querySelector('#listen-slow-btn')?.addEventListener('click', () => {
+      speech.speak(item.sentence, { lang: 'en-IN', rate: 0.72 });
+    });
+
+    container.querySelectorAll('.stress-word-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        speech.speak(btn.dataset.word, { lang: 'en-IN', rate: 0.72 });
+      });
+    });
+
+    container.querySelector('#mic-toggle-btn')?.addEventListener('click', () => toggleListening(item));
+  }
+
+  function resetAttempt() {
+    userTranscript = '';
+    evaluationResult = null;
+    aiTips = null;
+    aiError = null;
+  }
+
+  function toggleListening(item) {
+    if (isListening) {
+      micMeter.stop();
+      speech.stopListening();
+      isListening = false;
+      renderDom();
+      return;
+    }
+
+    speech.stopSpeaking();
+    aiError = null;
+    micMeter.start((level, bands) => {
+      container.querySelectorAll('#lab-waveform .wave-bar').forEach((bar, i) => {
+        bar.style.height = `${Math.round(6 + (bands[i] || level) * 20)}px`;
+        bar.style.backgroundColor = 'var(--color-danger)';
+      });
+    });
+
+    speech.startListening({
+      lang: 'en-IN',
+      onStart: () => {
+        isListening = true;
+        renderDom();
+      },
+      onInterim: (interim) => {
+        userTranscript = interim;
+        const status = container.querySelector('#mic-status-label');
+        if (status) status.innerText = `"${interim}..."`;
+      },
+      onResult: async (finalText) => {
+        micMeter.stop();
+        isListening = false;
+        userTranscript = finalText;
+        evaluationResult = PronunciationAnalyzer.evaluate(item.sentence, finalText);
+        storage.markPronunciationPracticed();
+
+        try {
+          const aiEval = await ai.evaluatePronunciation({
+            targetSentence: item.sentence,
+            userTranscript: finalText,
+            phoneticScore: evaluationResult.estimatedScore,
+            nativeLanguage: nativeMeta.name
+          });
+          aiTips = aiEval.tips;
+        } catch (e) {
+          aiError = e.message;
+        }
+
+        renderDom();
+      },
+      onError: (err) => {
+        micMeter.stop();
+        isListening = false;
+        aiError = err.message;
+        renderDom();
+      },
+      onEnd: () => {
+        micMeter.stop();
+        isListening = false;
+        renderDom();
+      }
+    });
+  }
+
+  renderDom();
+  return container;
+}

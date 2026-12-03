@@ -1,6 +1,6 @@
 /**
  * SpeakSmart - Internationalization (i18n) Engine
- * Manages reactive language switching, optional English UI mode, translations, and RTL direction.
+ * Supports clean English UI alongside full native-language UI + Urdu RTL.
  */
 
 import { APP_CONFIG } from './config.js';
@@ -8,8 +8,9 @@ import { storage } from './storage.js';
 
 class I18nManager {
   constructor() {
-    this.nativeLang = storage.get().profile.nativeLanguage || 'en';
-    this.uiInEnglish = !!storage.get().profile.uiInEnglish;
+    const profile = storage.get().profile;
+    this.nativeLang = profile.nativeLanguage || 'hi';
+    this.uiInEnglish = profile.uiInEnglish !== undefined ? !!profile.uiInEnglish : true;
     this.currentLang = this.uiInEnglish ? 'en' : this.nativeLang;
     this.translations = {};
     this.listeners = new Set();
@@ -25,9 +26,7 @@ class I18nManager {
     if (this.translations[langId]) return this.translations[langId];
     try {
       const response = await fetch(`./locales/${langId}.json`);
-      if (!response.ok) {
-        throw new Error(`Failed to load translations for ${langId}`);
-      }
+      if (!response.ok) throw new Error(`Failed to load locale ${langId}`);
       const data = await response.json();
       this.translations[langId] = data;
       return data;
@@ -49,7 +48,6 @@ class I18nManager {
     this.nativeLang = langId;
     storage.update(data => {
       data.profile.nativeLanguage = langId;
-      data.profile.languageSelected = langId !== 'en';
     });
     const targetDisplay = this.uiInEnglish ? 'en' : langId;
     await this.loadLanguage(targetDisplay);
@@ -60,7 +58,7 @@ class I18nManager {
     storage.update(data => {
       data.profile.uiInEnglish = this.uiInEnglish;
     });
-    const targetDisplay = this.uiInEnglish ? 'en' : (storage.get().profile.nativeLanguage || 'en');
+    const targetDisplay = this.uiInEnglish ? 'en' : (storage.get().profile.nativeLanguage || 'hi');
     await this.loadLanguage(targetDisplay);
   }
 
@@ -73,7 +71,7 @@ class I18nManager {
   }
 
   getNativeLanguage() {
-    return storage.get().profile.nativeLanguage || this.nativeLang || 'en';
+    return storage.get().profile.nativeLanguage || this.nativeLang || 'hi';
   }
 
   getLanguageMeta(langId = this.getNativeLanguage()) {
