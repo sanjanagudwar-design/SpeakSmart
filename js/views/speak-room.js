@@ -77,6 +77,18 @@ export function renderSpeakRoom(router, params = {}) {
   function init() {
     startScenario(activeScenario, true);
     attachWordInspector(container, nativeMeta);
+
+    const onSpaceKey = (e) => {
+      if (!container.isConnected) {
+        document.removeEventListener('keydown', onSpaceKey);
+        return;
+      }
+      if (e.code === 'Space' && !['INPUT', 'TEXTAREA', 'BUTTON'].includes(document.activeElement?.tagName)) {
+        e.preventDefault();
+        toggleListening();
+      }
+    };
+    document.addEventListener('keydown', onSpaceKey);
   }
 
   function renderDom() {
@@ -503,7 +515,7 @@ export function renderSpeakRoom(router, params = {}) {
     });
   }
 
-  function startAcousticMeter() {
+  function startAcousticMeter(existingStream = null) {
     micMeter.start((level, bands) => {
       const waveform = container.querySelector('#live-waveform');
       const halo = container.querySelector('#mic-halo-wrap');
@@ -516,22 +528,51 @@ export function renderSpeakRoom(router, params = {}) {
       if (halo) {
         halo.style.transform = `scale(${1 + level * 0.14})`;
       }
-    });
+    }, existingStream);
+  }
+
+  function applyListeningUiState(active, statusText) {
+    const micBtn = container.querySelector('#mic-toggle-btn');
+    const halo = container.querySelector('#mic-halo-wrap');
+    const waveform = container.querySelector('#live-waveform');
+    const status = container.querySelector('#mic-status-label');
+    if (micBtn) {
+      micBtn.classList.toggle('listening', active);
+      micBtn.innerHTML = active ? ICONS.stop : ICONS.micLarge;
+      micBtn.title = active ? 'Tap to Stop' : 'Tap to Speak';
+    }
+    if (halo) {
+      halo.classList.toggle('listening', active);
+      halo.classList.remove('speaking');
+      if (!active) halo.style.transform = '';
+    }
+    if (waveform) {
+      waveform.classList.toggle('active', active);
+      if (!active) {
+        waveform.querySelectorAll('.wave-bar').forEach(b => {
+          b.style.height = '';
+          b.style.backgroundColor = '';
+        });
+      }
+    }
+    if (status && statusText) {
+      status.innerText = statusText;
+    }
   }
 
   function toggleListening() {
-    if (isListening) {
+    if (isListening || speech.isListening) {
       micMeter.stop();
-      speech.stopListening();
+      speech.stopListening(false);
       isListening = false;
-      renderDom();
+      applyListeningUiState(false, 'Finishing...');
       return;
     }
 
     speech.stopSpeaking();
     lastError = null;
     turnStartTime = Date.now();
-    startAcousticMeter();
+    let handledTurn = false;
 
     const speechLang = (coachMode === 'bilingual' && bilingualMicLang === 'native')
       ? nativeMeta.speechCode
@@ -539,21 +580,60 @@ export function renderSpeakRoom(router, params = {}) {
 
     speech.startListening({
       lang: speechLang,
-      onStart: () => {
+      onStart: (mode) => {
         isListening = true;
-        renderDom();
+        applyListeningUiState(true, mode === 'recorder' ? 'Recording voice... tap Stop when done' : 'Listening... speak naturally');
+        // Start acoustic meter AFTER recognition/recorder opens the mic so there is no hardware lock conflict
+        if (mode === 'recorder' && speech.mediaStream) {
+          startAcousticMeter(speech.mediaStream);
+        } else {
+          setTimeout(() => {
+            if (isListening) startAcousticMeter();
+          }, 150);
+        }
       },
       onInterim: (interim) => {
         const status = container.querySelector('#mic-status-label');
-        if (status) status.innerText = `"${interim}..."`;
+        if (status) status.innerText = `"${interim}"`;
       },
       onResult: (finalText) => {
+        if (handledTurn) return;
+        handledTurn = true;
         micMeter.stop();
         isListening = false;
         if (turnStartTime) {
           storage.addSpokenSeconds((Date.now() - turnStartTime) / 1000);
         }
         handleUserMessage(finalText);
+      },
+      onRecordedAudio: async (blob, mimeType) => {
+        if (handledTurn) return;
+        handledTurn = true;
+        micMeter.stop();
+        isListening = false;
+        isProcessing = true;
+        renderDom();
+        const status = container.querySelector('#mic-status-label');
+        if (status) status.innerText = 'Transcribing your voice...';
+
+        try {
+          const langHint = coachMode === 'bilingual' ? `${nativeMeta.name} or English` : 'English (India)';
+          const transcript = await ai.transcribeAudio(blob, mimeType, langHint);
+          if (!transcript) {
+            isProcessing = false;
+            lastError = 'No clear speech was detected in the recording. Please try again or type below.';
+            renderDom();
+            return;
+          }
+          if (turnStartTime) {
+            storage.addSpokenSeconds((Date.now() - turnStartTime) / 1000);
+          }
+          await handleUserMessage(transcript);
+        } catch (err) {
+          isProcessing = false;
+          lastError = err.message || 'Could not transcribe voice recording. Check your Gemini API key in Journey > Settings.';
+          renderDom();
+        }
       },
       onError: (err) => {
         micMeter.stop();
@@ -564,7 +644,11 @@ export function renderSpeakRoom(router, params = {}) {
       onEnd: () => {
         micMeter.stop();
         isListening = false;
-        renderDom();
+        if (!handledTurn && !isProcessing) {
+          applyListeningUiState(false, coachMode === 'bilingual'
+            ? `Tap mic to speak in ${bilingualMicLang === 'native' ? nativeMeta.nativeName : 'English'}`
+            : 'Tap the mic and speak in English');
+        }
       }
     });
   }

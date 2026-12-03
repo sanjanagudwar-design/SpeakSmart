@@ -145,6 +145,13 @@ export function renderSoundLab() {
             <strong>Heard:</strong> "${escapeHtml(userTranscript)}"
           </div>
         ` : ''}
+
+        ${aiError && !evaluationResult ? `
+          <div class="alert-banner alert-danger" style="margin-top: var(--space-4); text-align: start;">
+            <span style="flex-shrink: 0;">${ICONS.alert}</span>
+            <div>${escapeHtml(aiError)}</div>
+          </div>
+        ` : ''}
       </div>
 
       <!-- Results Card -->
@@ -236,66 +243,120 @@ export function renderSoundLab() {
     aiError = null;
   }
 
+  function applyLabListeningUi(active, text) {
+    const micBtn = container.querySelector('#mic-toggle-btn');
+    const wave = container.querySelector('#lab-waveform');
+    const status = container.querySelector('#mic-status-label');
+    if (micBtn) {
+      micBtn.classList.toggle('listening', active);
+      micBtn.innerHTML = active ? ICONS.stop : ICONS.micLarge;
+    }
+    if (wave) {
+      wave.classList.toggle('active', active);
+      if (!active) {
+        wave.querySelectorAll('.wave-bar').forEach(b => {
+          b.style.height = '';
+          b.style.backgroundColor = '';
+        });
+      }
+    }
+    if (status && text) status.innerText = text;
+  }
+
+  async function processSpokenSentence(item, finalText) {
+    userTranscript = finalText;
+    evaluationResult = PronunciationAnalyzer.evaluate(item.sentence, finalText);
+    storage.markPronunciationPracticed();
+
+    try {
+      const aiEval = await ai.evaluatePronunciation({
+        targetSentence: item.sentence,
+        userTranscript: finalText,
+        phoneticScore: evaluationResult.estimatedScore,
+        nativeLanguage: nativeMeta.name
+      });
+      aiTips = aiEval.tips;
+    } catch (e) {
+      aiError = e.message;
+    }
+
+    renderDom();
+  }
+
   function toggleListening(item) {
-    if (isListening) {
+    if (isListening || speech.isListening) {
       micMeter.stop();
-      speech.stopListening();
+      speech.stopListening(false);
       isListening = false;
-      renderDom();
+      applyLabListeningUi(false, 'Checking pronunciation...');
       return;
     }
 
     speech.stopSpeaking();
     aiError = null;
-    micMeter.start((level, bands) => {
-      container.querySelectorAll('#lab-waveform .wave-bar').forEach((bar, i) => {
-        bar.style.height = `${Math.round(6 + (bands[i] || level) * 20)}px`;
-        bar.style.backgroundColor = 'var(--color-danger)';
-      });
-    });
+    let handled = false;
 
     speech.startListening({
       lang: 'en-IN',
-      onStart: () => {
+      onStart: (mode) => {
         isListening = true;
-        renderDom();
+        applyLabListeningUi(true, mode === 'recorder' ? 'Recording... tap Stop when done' : 'Listening... speak the sentence aloud');
+        const startMeter = () => micMeter.start((level, bands) => {
+          container.querySelectorAll('#lab-waveform .wave-bar').forEach((bar, i) => {
+            bar.style.height = `${Math.round(6 + (bands[i] || level) * 20)}px`;
+            bar.style.backgroundColor = 'var(--color-danger)';
+          });
+        }, mode === 'recorder' ? speech.mediaStream : null);
+
+        if (mode === 'recorder' && speech.mediaStream) {
+          startMeter();
+        } else {
+          setTimeout(() => { if (isListening) startMeter(); }, 150);
+        }
       },
       onInterim: (interim) => {
         userTranscript = interim;
         const status = container.querySelector('#mic-status-label');
-        if (status) status.innerText = `"${interim}..."`;
+        if (status) status.innerText = `"${interim}"`;
       },
       onResult: async (finalText) => {
+        if (handled) return;
+        handled = true;
         micMeter.stop();
         isListening = false;
-        userTranscript = finalText;
-        evaluationResult = PronunciationAnalyzer.evaluate(item.sentence, finalText);
-        storage.markPronunciationPracticed();
-
+        await processSpokenSentence(item, finalText);
+      },
+      onRecordedAudio: async (blob, mimeType) => {
+        if (handled) return;
+        handled = true;
+        micMeter.stop();
+        isListening = false;
+        applyLabListeningUi(false, 'Analyzing speech...');
         try {
-          const aiEval = await ai.evaluatePronunciation({
-            targetSentence: item.sentence,
-            userTranscript: finalText,
-            phoneticScore: evaluationResult.estimatedScore,
-            nativeLanguage: nativeMeta.name
-          });
-          aiTips = aiEval.tips;
-        } catch (e) {
-          aiError = e.message;
+          const transcript = await ai.transcribeAudio(blob, mimeType, 'English (India)');
+          if (!transcript) {
+            aiError = 'No speech detected in recording. Please try again.';
+            renderDom();
+            return;
+          }
+          await processSpokenSentence(item, transcript);
+        } catch (err) {
+          aiError = err.message || 'Could not transcribe audio.';
+          renderDom();
         }
-
-        renderDom();
       },
       onError: (err) => {
         micMeter.stop();
         isListening = false;
-        aiError = err.message;
+        aiError = err.message || 'Microphone access error.';
         renderDom();
       },
       onEnd: () => {
         micMeter.stop();
         isListening = false;
-        renderDom();
+        if (!handled) {
+          applyLabListeningUi(false, 'Tap mic & repeat the sentence clearly');
+        }
       }
     });
   }

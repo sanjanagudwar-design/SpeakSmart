@@ -7,6 +7,7 @@
 class MicAudioMeter {
   constructor() {
     this.stream = null;
+    this.ownsStream = false;
     this.audioCtx = null;
     this.analyser = null;
     this.dataArray = null;
@@ -14,15 +15,21 @@ class MicAudioMeter {
     this.active = false;
   }
 
-  async start(onLevel) {
+  async start(onLevel, existingStream = null) {
     this.stop();
 
-    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-      return false;
-    }
-
     try {
-      this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (existingStream) {
+        this.stream = existingStream;
+        this.ownsStream = false;
+      } else {
+        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+          return false;
+        }
+        this.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        this.ownsStream = true;
+      }
+
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
       if (!AudioCtx) return false;
 
@@ -40,7 +47,6 @@ class MicAudioMeter {
         if (!this.active || !this.analyser) return;
         this.analyser.getByteFrequencyData(this.dataArray);
 
-        // Compute normalized RMS + 5 band levels for smooth 5-bar waveform
         let sum = 0;
         for (let i = 0; i < this.dataArray.length; i++) {
           sum += this.dataArray[i];
@@ -60,7 +66,6 @@ class MicAudioMeter {
       this.rafId = requestAnimationFrame(tick);
       return true;
     } catch (e) {
-      // Fail silently so SpeechRecognition can still operate or report permission cleanly
       this.stop();
       return false;
     }
@@ -72,10 +77,11 @@ class MicAudioMeter {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
-    if (this.stream) {
+    if (this.stream && this.ownsStream) {
       this.stream.getTracks().forEach(t => t.stop());
-      this.stream = null;
     }
+    this.stream = null;
+    this.ownsStream = false;
     if (this.audioCtx && this.audioCtx.state !== 'closed') {
       this.audioCtx.close().catch(() => {});
       this.audioCtx = null;

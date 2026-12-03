@@ -1,25 +1,27 @@
 /**
- * SpeakSmart - Web Speech Engine
- * Wraps SpeechRecognition and SpeechSynthesis with Indian accent optimization,
- * graceful fallback for unsupported browsers, and permission error handling.
+ * SpeakSmart - Resilient Web Speech & Mic Recording Engine
+ * 1. Primary: Fresh SpeechRecognition instance per turn (fixes InvalidStateError & dropped interim text).
+ * 2. Fallback: MediaRecorder audio capture + AnalyserNode when SpeechRecognition is unavailable
+ *    or blocked by browser/webview (e.g. Firefox, Brave, or embedded Chromium 'network' error).
  */
 
 class SpeechEngine {
   constructor() {
-    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-    this.hasRecognition = !!SpeechRecognition;
+    this.SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    this.hasRecognition = !!this.SpeechRecognitionClass;
+    this.hasMediaRecorder = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
     this.hasSynthesis = 'speechSynthesis' in window;
-    this.recognition = this.hasRecognition ? new SpeechRecognition() : null;
+
+    this.recognition = null;
+    this.mediaRecorder = null;
+    this.mediaStream = null;
+    this.audioChunks = [];
+    this.activeMode = null; // 'speech' | 'recorder' | null
+
     this.isListening = false;
     this.voices = [];
     this.currentUtterance = null;
     this.isMuted = false;
-
-    if (this.recognition) {
-      this.recognition.continuous = false;
-      this.recognition.interimResults = true;
-      this.recognition.maxAlternatives = 1;
-    }
 
     if (this.hasSynthesis) {
       this.loadVoices();
@@ -34,14 +36,11 @@ class SpeechEngine {
   }
 
   isSupported() {
-    return this.hasRecognition && this.hasSynthesis;
+    return (this.hasRecognition || this.hasMediaRecorder) && this.hasSynthesis;
   }
 
-  isChromeOrEdge() {
-    const ua = navigator.userAgent;
-    const isChrome = /Chrome/.test(ua) && !/Chromium|Edg/.test(ua);
-    const isEdge = /Edg/.test(ua);
-    return isChrome || isEdge;
+  isSpeechApiAvailable() {
+    return this.hasRecognition;
   }
 
   setMuted(muted) {
@@ -51,80 +50,253 @@ class SpeechEngine {
     }
   }
 
-  // --- Speech Recognition ---
+  // --- Unified Mic Listening (SpeechRecognition with seamless MediaRecorder fallback) ---
 
-  startListening({ lang = 'en-IN', onStart, onInterim, onResult, onError, onEnd }) {
-    if (!this.hasRecognition) {
-      onError?.({ error: 'unsupported', message: 'Speech recognition is not supported in this browser.' });
-      return;
-    }
+  startListening({
+    lang = 'en-IN',
+    preferRecorder = false,
+    onStart,
+    onInterim,
+    onResult,
+    onRecordedAudio,
+    onError,
+    onEnd
+  }) {
+    this.stopListening(true);
 
-    if (this.isListening) {
-      this.stopListening();
-    }
-
-    // Stop speaking while listening
     if (this.hasSynthesis) {
       window.speechSynthesis.cancel();
     }
 
-    this.recognition.lang = lang;
+    if (!this.hasRecognition && !this.hasMediaRecorder) {
+      onError?.({
+        error: 'unsupported',
+        message: 'Microphone input is not supported in this browser. Please type your message below or open in Google Chrome / Edge.'
+      });
+      return;
+    }
 
-    this.recognition.onstart = () => {
-      this.isListening = true;
-      onStart?.();
-    };
+    if (preferRecorder || !this.hasRecognition) {
+      this._startMediaRecorder({ onStart, onInterim, onRecordedAudio, onError, onEnd });
+      return;
+    }
+
+    this._startWebSpeech({
+      lang,
+      onStart,
+      onInterim,
+      onResult,
+      onRecordedAudio,
+      onError,
+      onEnd
+    });
+  }
+
+  _startWebSpeech({ lang, onStart, onInterim, onResult, onRecordedAudio, onError, onEnd }) {
+    const rec = new this.SpeechRecognitionClass();
+    rec.lang = lang;
+    rec.continuous = false;
+    rec.interimResults = true;
+    rec.maxAlternatives = 1;
+
+    this.recognition = rec;
+    this.activeMode = 'speech';
 
     let finalTranscript = '';
+    let lastInterim = '';
+    let didEmitResult = false;
+    let hadError = false;
+    let fellBackToRecorder = false;
 
-    this.recognition.onresult = (event) => {
-      let interimTranscript = '';
+    rec.onstart = () => {
+      this.isListening = true;
+      onStart?.('speech');
+    };
+
+    rec.onresult = (event) => {
+      let interim = '';
       for (let i = event.resultIndex; i < event.results.length; ++i) {
         const item = event.results[i];
         if (item.isFinal) {
-          finalTranscript += item[0].transcript;
+          finalTranscript += item[0].transcript + ' ';
         } else {
-          interimTranscript += item[0].transcript;
+          interim += item[0].transcript;
         }
       }
-      if (interimTranscript) {
-        onInterim?.(interimTranscript);
+
+      const trimmedFinal = finalTranscript.trim();
+      const trimmedInterim = interim.trim();
+      if (trimmedInterim) {
+        lastInterim = trimmedInterim;
+        onInterim?.(trimmedInterim);
       }
-      if (finalTranscript) {
-        onResult?.(finalTranscript);
+
+      if (trimmedFinal && !didEmitResult) {
+        didEmitResult = true;
+        onResult?.(trimmedFinal);
       }
     };
 
-    this.recognition.onerror = (event) => {
+    rec.onerror = (event) => {
       this.isListening = false;
-      let userFriendlyMsg = 'Speech recognition error.';
-      if (event.error === 'not-allowed') {
-        userFriendlyMsg = 'Microphone access was denied. Please allow microphone permissions in your browser.';
+
+      // In embedded browsers / Brave / certain networks, SpeechRecognition fails with 'network' or 'service-not-allowed'.
+      // Automatically fall back to MediaRecorder if available!
+      if ((event.error === 'network' || event.error === 'service-not-allowed') && this.hasMediaRecorder && onRecordedAudio) {
+        fellBackToRecorder = true;
+        this.recognition = null;
+        this._startMediaRecorder({ onStart, onInterim, onRecordedAudio, onError, onEnd });
+        return;
+      }
+
+      hadError = true;
+      let msg = `Microphone error (${event.error}).`;
+      if (event.error === 'not-allowed' || event.error === 'permission-denied') {
+        msg = 'Microphone permission was denied. Click the lock/site-settings icon in your browser address bar to allow Microphone.';
       } else if (event.error === 'no-speech') {
-        userFriendlyMsg = 'No speech detected. Please speak into the mic and try again.';
-      } else if (event.error === 'network') {
-        userFriendlyMsg = 'Network error during voice recognition.';
+        msg = 'No speech was heard. Hold the mic slightly closer and speak clearly, or type below.';
+      } else if (event.error === 'audio-capture') {
+        msg = 'No working microphone was detected. Check that your mic is plugged in and not blocked by Windows privacy settings.';
+      } else if (event.error === 'aborted') {
+        // Ignore silent user-initiated abort
+        return;
       }
-      onError?.({ error: event.error, message: userFriendlyMsg });
+
+      onError?.({ error: event.error, message: msg });
     };
 
-    this.recognition.onend = () => {
+    rec.onend = () => {
+      if (fellBackToRecorder) return;
       this.isListening = false;
+      this.recognition = null;
+      this.activeMode = null;
+
+      // Capture trailing interim words if user clicked Stop before Chrome finalized the phrase
+      if (!hadError && !didEmitResult) {
+        const recovered = (finalTranscript || lastInterim || '').trim();
+        if (recovered) {
+          didEmitResult = true;
+          onResult?.(recovered);
+        }
+      }
+
       onEnd?.();
     };
 
     try {
-      this.recognition.start();
+      rec.start();
     } catch (e) {
       this.isListening = false;
-      onError?.({ error: 'start_failed', message: e.message });
+      this.recognition = null;
+      this.activeMode = null;
+      onError?.({ error: 'start_failed', message: e.message || 'Could not start speech recognition.' });
     }
   }
 
-  stopListening() {
-    if (this.recognition && this.isListening) {
+  async _startMediaRecorder({ onStart, onInterim, onRecordedAudio, onError, onEnd }) {
+    if (!this.hasMediaRecorder) {
+      onError?.({ error: 'unsupported', message: 'Audio recording is not supported in this browser.' });
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      this.mediaStream = stream;
+      this.audioChunks = [];
+
+      const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus')
+        ? 'audio/webm;codecs=opus'
+        : (MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : '');
+
+      const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+      this.mediaRecorder = recorder;
+      this.activeMode = 'recorder';
+      this.isListening = true;
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) {
+          this.audioChunks.push(e.data);
+        }
+      };
+
+      recorder.onstop = () => {
+        this.isListening = false;
+        this._cleanupStream();
+        const type = recorder.mimeType || 'audio/webm';
+        const blob = new Blob(this.audioChunks, { type });
+        this.audioChunks = [];
+        this.mediaRecorder = null;
+        this.activeMode = null;
+
+        if (blob.size > 300) {
+          onRecordedAudio?.(blob, type);
+        } else {
+          onError?.({ error: 'no-speech', message: 'Recording was too short. Tap the mic, speak for 1-2 seconds, then tap Stop.' });
+        }
+        onEnd?.();
+      };
+
+      recorder.onerror = () => {
+        this.isListening = false;
+        this._cleanupStream();
+        this.mediaRecorder = null;
+        this.activeMode = null;
+        onError?.({ error: 'recorder_error', message: 'Could not record audio from microphone.' });
+        onEnd?.();
+      };
+
+      recorder.start();
+      onStart?.('recorder');
+      onInterim?.('Recording audio... tap Stop when finished');
+    } catch (err) {
+      this.isListening = false;
+      this._cleanupStream();
+      this.activeMode = null;
+      let msg = 'Could not access microphone.';
+      if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
+        msg = 'Microphone permission was denied. Allow Microphone in your browser settings and try again.';
+      } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
+        msg = 'No microphone device found on this computer.';
+      }
+      onError?.({ error: err.name || 'mic_error', message: msg });
+    }
+  }
+
+  _cleanupStream() {
+    if (this.mediaStream) {
+      this.mediaStream.getTracks().forEach(t => t.stop());
+      this.mediaStream = null;
+    }
+  }
+
+  stopListening(abort = false) {
+    if (this.activeMode === 'recorder' && this.mediaRecorder && this.mediaRecorder.state !== 'inactive') {
       try {
-        this.recognition.stop();
+        if (abort) {
+          this.mediaRecorder.onstop = null;
+          this.mediaRecorder.stop();
+          this._cleanupStream();
+          this.mediaRecorder = null;
+        } else {
+          this.mediaRecorder.stop();
+        }
+      } catch (e) { /* ignore */ }
+      this.isListening = false;
+      if (abort) this.activeMode = null;
+      return;
+    }
+
+    if (this.recognition) {
+      try {
+        if (abort) {
+          this.recognition.onend = null;
+          this.recognition.onerror = null;
+          this.recognition.abort();
+          this.recognition = null;
+          this.activeMode = null;
+        } else {
+          this.recognition.stop();
+        }
       } catch (e) {
         console.warn('Error stopping recognition', e);
       }
@@ -134,7 +306,7 @@ class SpeechEngine {
 
   // --- Speech Synthesis ---
 
-  speak(text, { lang = 'en-IN', rate = 0.95, pitch = 1.0, onStart, onEnd, onError } = {}) {
+  speak(text, { lang = 'en-IN', rate = 0.94, pitch = 1.0, onStart, onEnd, onError } = {}) {
     if (!this.hasSynthesis || this.isMuted || !text) {
       onEnd?.();
       return;
@@ -142,7 +314,6 @@ class SpeechEngine {
 
     window.speechSynthesis.cancel();
 
-    // Clean text of markdown artifacts for voice
     const cleanText = text
       .replace(/[*_#`~[\]]/g, '')
       .replace(/\n+/g, ' ')
@@ -153,7 +324,6 @@ class SpeechEngine {
     utterance.rate = rate;
     utterance.pitch = pitch;
 
-    // Pick best available voice for language
     const voice = this.getBestVoice(lang);
     if (voice) {
       utterance.voice = voice;
@@ -180,15 +350,12 @@ class SpeechEngine {
     const cleanTarget = targetLang.toLowerCase();
     const targetPrefix = cleanTarget.split('-')[0];
 
-    // Priority 1: Exact match with Indian English or target language (e.g. en-IN, hi-IN)
     let match = this.voices.find(v => v.lang.toLowerCase() === cleanTarget);
     if (match) return match;
 
-    // Priority 2: Target prefix match (e.g., hi, mr, en)
     match = this.voices.find(v => v.lang.toLowerCase().startsWith(targetPrefix));
     if (match) return match;
 
-    // Priority 3: Natural / Google English voices
     if (cleanTarget.startsWith('en')) {
       match = this.voices.find(v => v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('India'));
       if (match) return match;

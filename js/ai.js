@@ -319,6 +319,46 @@ Return ONLY valid JSON:
     return this.cleanAndParseJson(rawResponse);
   }
 
+  /**
+   * Transcribes recorded mic audio via Gemini multimodal input (fallback when Web Speech API is unavailable).
+   */
+  async transcribeAudio(audioBlob, mimeType = 'audio/webm', languageHint = 'English (India)') {
+    const base64Audio = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        const result = String(reader.result || '');
+        const commaIdx = result.indexOf(',');
+        resolve(commaIdx !== -1 ? result.slice(commaIdx + 1) : result);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(audioBlob);
+    });
+
+    const cleanMime = (mimeType || 'audio/webm').split(';')[0];
+    const contents = [{
+      role: 'user',
+      parts: [
+        {
+          inlineData: {
+            mimeType: cleanMime,
+            data: base64Audio
+          }
+        },
+        {
+          text: `Transcribe exactly what the speaker said in this audio clip (language context: ${languageHint}). Return ONLY the plain spoken transcript text with no quotes or extra commentary. If the audio is silent or unintelligible, return an empty string.`
+        }
+      ]
+    }];
+
+    const transcript = await this.callGemini({
+      contents,
+      systemInstruction: 'You are an accurate speech-to-text transcriber. Output only the exact spoken words.',
+      temperature: 0.1
+    });
+
+    return (transcript || '').trim();
+  }
+
   cleanAndParseJson(text) {
     if (!text) throw new Error('Empty response from AI.');
     let clean = text.trim();
