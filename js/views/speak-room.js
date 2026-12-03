@@ -56,6 +56,21 @@ export function renderSpeakRoom(router, params = {}) {
   const data = storage.get();
   const nativeMeta = i18n.getLanguageMeta();
   let voiceRate = data.settings.speechRate || 0.94;
+  let gentleMode = Boolean(data.settings.gentleMode);
+  let handsFreeMode = Boolean(data.settings.handsFreeMode);
+  let autoListenTimer = null;
+
+  const personalFocus = storage.getPersonalFocus();
+  const customFocusScenario = params?.focusTopic ? {
+    id: 'personal-focus',
+    label: params.focusLabel || 'Personal Focus',
+    opening: `Let us gently practice ${params.focusLabel || 'your speaking goal'}. Whenever you are ready, go ahead and say your first 2 sentences!`,
+    promptHint: params.focusTopic
+  } : null;
+
+  if (customFocusScenario) {
+    activeScenario = customFocusScenario;
+  }
 
   // Daily Word of the Day strip
   const dayIndex = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
@@ -163,7 +178,13 @@ export function renderSpeakRoom(router, params = {}) {
             </button>
           </div>
 
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="toggle-handsfree-btn" class="btn btn-sm" style="background: ${handsFreeMode ? 'var(--color-green)' : 'rgba(255,255,255,0.12)'}; color: #ffffff; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);" title="Auto-open mic after coach speaks">
+              ${handsFreeMode ? 'Hands-Free: ON' : 'Hands-Free'}
+            </button>
+            <button type="button" id="toggle-gentle-btn" class="btn btn-sm" style="background: ${gentleMode ? 'rgba(244, 182, 63, 0.28)' : 'rgba(255,255,255,0.12)'}; color: ${gentleMode ? 'var(--color-amber)' : '#ffffff'}; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);" title="Slower voice & no red error marks">
+              ${gentleMode ? 'Gentle: ON' : 'Gentle'}
+            </button>
             <button type="button" id="toggle-speed-btn" class="btn btn-sm" style="background: rgba(255,255,255,0.12); color: #ffffff; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);">
               ${isSlow ? '0.8x Gentle' : '0.94x Natural'}
             </button>
@@ -180,6 +201,9 @@ export function renderSpeakRoom(router, params = {}) {
 
         <!-- Scenario Selector Pills -->
         <div class="scenario-strip" style="margin-bottom: var(--space-5);">
+          <button type="button" class="scenario-pill ${activeScenario.id === 'personal-focus' ? 'active' : ''}" id="personal-focus-pill" title="${escapeHtml(personalFocus.summary)}">
+            ${ICONS.sparkle} Focus: ${escapeHtml(personalFocus.tag)}
+          </button>
           ${APP_CONFIG.dailyScenarios.map(sc => `
             <button type="button" class="scenario-pill ${sc.id === activeScenario.id ? 'active' : ''}" data-sc="${sc.id}">
               ${escapeHtml(sc.label)}
@@ -334,23 +358,23 @@ export function renderSpeakRoom(router, params = {}) {
             <div style="background: #FAFDFC; border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                 <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-green-hover);">
-                  Cleaner Phrasing (Visual Diff)
+                  ${gentleMode ? 'Another Natural Way to Say It' : 'Cleaner Phrasing (Visual Diff)'}
                 </span>
                 <button type="button" class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(currentFeedback.betterSentence)}" title="Listen">
                   ${ICONS.speaker}
                 </button>
               </div>
               <div style="font-size: var(--text-base); line-height: 1.65; color: var(--color-navy);">
-                ${renderInlineDiff(lastUserEnglishRef, currentFeedback.betterSentence)}
+                ${gentleMode ? `"${escapeHtml(currentFeedback.betterSentence)}"` : renderInlineDiff(lastUserEnglishRef, currentFeedback.betterSentence)}
               </div>
             </div>
           ` : ''}
 
           <div class="feedback-grid">
             <div class="feedback-item">
-              <div class="feedback-icon-box icon-correction">${ICONS.target}</div>
+              <div class="feedback-icon-box ${gentleMode ? 'icon-better' : 'icon-correction'}">${gentleMode ? ICONS.sparkle : ICONS.target}</div>
               <div class="feedback-body">
-                <div class="feedback-label" style="color: #b91c1c;">Correction</div>
+                <div class="feedback-label" style="color: ${gentleMode ? 'var(--color-green-hover)' : '#b91c1c'};">${gentleMode ? 'Friendly Coach Note' : 'Correction'}</div>
                 <div class="feedback-content">${escapeHtml(currentFeedback.correction)}</div>
               </div>
             </div>
@@ -422,6 +446,32 @@ export function renderSpeakRoom(router, params = {}) {
     container.querySelector('#bil-mic-lang-btn')?.addEventListener('click', () => {
       bilingualMicLang = bilingualMicLang === 'native' ? 'en' : 'native';
       renderDom();
+    });
+
+    container.querySelector('#toggle-handsfree-btn')?.addEventListener('click', () => {
+      handsFreeMode = !handsFreeMode;
+      storage.update(d => { d.settings.handsFreeMode = handsFreeMode; });
+      renderDom();
+    });
+
+    container.querySelector('#toggle-gentle-btn')?.addEventListener('click', () => {
+      gentleMode = !gentleMode;
+      if (gentleMode) voiceRate = 0.82;
+      storage.update(d => {
+        d.settings.gentleMode = gentleMode;
+        d.settings.speechRate = voiceRate;
+      });
+      renderDom();
+    });
+
+    container.querySelector('#personal-focus-pill')?.addEventListener('click', () => {
+      cleanupAudio();
+      startScenario({
+        id: 'personal-focus',
+        label: personalFocus.tag,
+        opening: `Let us work on your personal focus today: ${personalFocus.tag}. ${personalFocus.summary} Whenever you are ready, speak 2 sentences to start!`,
+        promptHint: personalFocus.topic
+      }, true);
     });
 
     container.querySelector('#toggle-speed-btn')?.addEventListener('click', () => {
@@ -733,9 +783,9 @@ export function renderSpeakRoom(router, params = {}) {
       renderDom();
 
       if (coachMode === 'bilingual' && aiResponse.userTranslation) {
-        speakAiResponse(`${aiResponse.userTranslation}. ${aiResponse.reply}`);
+        speakAiResponse(`${aiResponse.userTranslation}. ${aiResponse.reply}`, true);
       } else {
-        speakAiResponse(aiResponse.reply);
+        speakAiResponse(aiResponse.reply, true);
       }
     } catch (err) {
       console.error('Speaking Room AI Error:', err);
@@ -746,11 +796,16 @@ export function renderSpeakRoom(router, params = {}) {
     }
   }
 
-  function speakAiResponse(text) {
+  function speakAiResponse(text, autoListenAfter = false) {
+    if (autoListenTimer) {
+      clearTimeout(autoListenTimer);
+      autoListenTimer = null;
+    }
     isAiSpeaking = true;
+    const effectiveRate = gentleMode ? Math.min(voiceRate, 0.84) : voiceRate;
     speech.speak(text, {
       lang: 'en-IN',
-      rate: voiceRate,
+      rate: effectiveRate,
       onStart: () => {
         isAiSpeaking = true;
         const statusLabel = container.querySelector('#mic-status-label');
@@ -763,6 +818,13 @@ export function renderSpeakRoom(router, params = {}) {
           statusLabel.innerText = coachMode === 'bilingual'
             ? `Tap mic to speak in ${bilingualMicLang === 'native' ? nativeMeta.nativeName : 'English'}`
             : 'Tap the mic and speak in English';
+        }
+        if (autoListenAfter && handsFreeMode && !speech.isMuted && !isSessionEnded && container.isConnected) {
+          autoListenTimer = setTimeout(() => {
+            if (handsFreeMode && !isListening && !isProcessing && container.isConnected) {
+              toggleListening();
+            }
+          }, 480);
         }
       },
       onError: () => {
@@ -777,9 +839,13 @@ export function renderSpeakRoom(router, params = {}) {
   }
 
   function cleanupAudio() {
+    if (autoListenTimer) {
+      clearTimeout(autoListenTimer);
+      autoListenTimer = null;
+    }
     micMeter.stop();
     speech.stopSpeaking();
-    speech.stopListening();
+    speech.stopListening(true);
   }
 
   init();

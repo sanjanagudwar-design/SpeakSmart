@@ -8,7 +8,7 @@ import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
 import { ai } from '../ai.js';
-import { PRACTICE_SENTENCES, PronunciationAnalyzer } from '../pronunciation.js';
+import { PRACTICE_SENTENCES, ECHO_DIALOGUES, PronunciationAnalyzer } from '../pronunciation.js';
 import { ICONS } from '../icons.js';
 import { micMeter } from '../audio-meter.js';
 import { escapeHtml } from '../micro-ux.js';
@@ -19,6 +19,8 @@ export function renderSoundLab() {
 
   let currentIdx = 0;
   let customMode = false;
+  let echoMode = false;
+  let echoIdx = 0;
   let customSentence = 'I would like to share a quick update about our project timeline.';
   let isListening = false;
   let userTranscript = '';
@@ -41,6 +43,19 @@ export function renderSoundLab() {
         }
       };
     }
+    if (echoMode) {
+      const e = ECHO_DIALOGUES[echoIdx];
+      return {
+        category: e.title,
+        cue: e.cue,
+        sentence: e.sentence,
+        focusSound: e.focusSound,
+        stressGuides: e.stressGuides || [],
+        nativeTipGuide: {
+          [nativeLang]: `Hear the prompt cue, then echo the reply smoothly with natural pauses.`
+        }
+      };
+    }
     return PRACTICE_SENTENCES[currentIdx];
   }
 
@@ -60,14 +75,32 @@ export function renderSoundLab() {
       <!-- Drill Switcher Tabs -->
       <div class="drill-tabs">
         ${PRACTICE_SENTENCES.map((s, idx) => `
-          <button type="button" class="drill-tab ${!customMode && currentIdx === idx ? 'active' : ''}" data-idx="${idx}">
+          <button type="button" class="drill-tab ${!customMode && !echoMode && currentIdx === idx ? 'active' : ''}" data-idx="${idx}">
             ${escapeHtml(s.category)}
           </button>
         `).join('')}
+        <button type="button" class="drill-tab ${echoMode ? 'active' : ''}" id="echo-mode-tab">
+          Echo Dialogues
+        </button>
         <button type="button" class="drill-tab ${customMode ? 'active' : ''}" id="custom-mode-tab">
           + Test Your Own Sentence
         </button>
       </div>
+
+      ${echoMode ? `
+        <div class="card" style="padding: var(--space-4);">
+          <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: var(--space-2);">
+            ${ECHO_DIALOGUES.map((e, i) => `
+              <button type="button" class="btn btn-sm ${i === echoIdx ? 'btn-navy' : 'btn-outline'} echo-pick-btn" data-eidx="${i}" style="min-height: 36px; font-size: var(--text-xs);">
+                ${escapeHtml(e.title.replace('Echo: ', ''))}
+              </button>
+            `).join('')}
+          </div>
+          <div style="font-size: var(--text-sm); color: var(--color-text-muted);">
+            <strong>Context:</strong> ${escapeHtml(item.cue || '')}
+          </div>
+        </div>
+      ` : ''}
 
       ${customMode ? `
         <div class="card" style="padding: var(--space-4);">
@@ -198,7 +231,23 @@ export function renderSoundLab() {
     container.querySelectorAll('.drill-tab[data-idx]').forEach(tab => {
       tab.addEventListener('click', () => {
         customMode = false;
+        echoMode = false;
         currentIdx = parseInt(tab.dataset.idx, 10);
+        resetAttempt();
+        renderDom();
+      });
+    });
+
+    container.querySelector('#echo-mode-tab')?.addEventListener('click', () => {
+      echoMode = true;
+      customMode = false;
+      resetAttempt();
+      renderDom();
+    });
+
+    container.querySelectorAll('.echo-pick-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        echoIdx = parseInt(btn.dataset.eidx, 10);
         resetAttempt();
         renderDom();
       });
@@ -206,6 +255,7 @@ export function renderSoundLab() {
 
     container.querySelector('#custom-mode-tab')?.addEventListener('click', () => {
       customMode = true;
+      echoMode = false;
       resetAttempt();
       renderDom();
     });
@@ -266,7 +316,7 @@ export function renderSoundLab() {
   async function processSpokenSentence(item, finalText) {
     userTranscript = finalText;
     evaluationResult = PronunciationAnalyzer.evaluate(item.sentence, finalText);
-    storage.markPronunciationPracticed();
+    storage.markPronunciationPracticed(item.category, evaluationResult.estimatedScore);
 
     try {
       const aiEval = await ai.evaluatePronunciation({

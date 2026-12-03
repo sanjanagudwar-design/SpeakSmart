@@ -8,6 +8,7 @@ import { i18n } from './i18n.js';
 import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { micMeter } from './audio-meter.js';
+import { ai } from './ai.js';
 
 import { renderSplash } from './views/splash.js';
 import { renderWelcome } from './views/welcome.js';
@@ -20,6 +21,7 @@ class AppRouter {
   constructor() {
     this.currentRoute = 'splash';
     this.routeParams = {};
+    this.aiHealth = { ready: false, source: 'checking' };
     this.appRoot = document.getElementById('app');
     this.routes = {
       'splash': renderSplash,
@@ -109,6 +111,10 @@ class AppRouter {
           </nav>
 
           <div class="topbar-controls">
+            <button type="button" class="bridge-pill-btn" id="topbar-ai-status" title="AI connection status" style="border-color: ${this.aiHealth.ready ? 'var(--color-green-soft)' : '#f7dfa6'}; background: ${this.aiHealth.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)'}; color: ${this.aiHealth.ready ? 'var(--color-green-hover)' : '#8f5c04'};">
+              <span style="width: 8px; height: 8px; border-radius: 50%; background: ${this.aiHealth.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span>
+              <span>${this.aiHealth.ready ? 'AI Ready' : 'Add AI Key'}</span>
+            </button>
             <button type="button" class="bridge-pill-btn" id="topbar-ui-toggle" title="Switch UI between English and Native">
               ${ICONS.globe}
               <span>${uiInEn ? `EN &bull; ${nativeMeta.nativeName}` : nativeMeta.nativeName}</span>
@@ -144,6 +150,9 @@ class AppRouter {
     });
 
     layout.querySelector('#topbar-logo-btn')?.addEventListener('click', () => this.navigate('speak'));
+    layout.querySelector('#topbar-ai-status')?.addEventListener('click', () => {
+      this.navigate('journey', true, { section: 'settings' });
+    });
     layout.querySelector('#topbar-ui-toggle')?.addEventListener('click', () => {
       i18n.setUiInEnglish(!i18n.isUiInEnglish());
     });
@@ -155,6 +164,18 @@ class AppRouter {
 async function bootstrap() {
   await i18n.init();
   const router = new AppRouter();
+  ai.checkHealth().then(health => {
+    router.aiHealth = health;
+    if (!router.isChromeHidden()) {
+      const btn = document.getElementById('topbar-ai-status');
+      if (btn) {
+        btn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
+        btn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
+        btn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
+        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span>${health.ready ? 'AI Ready' : 'Add AI Key'}</span>`;
+      }
+    }
+  });
 
   const initialHash = window.location.hash.replace('#/', '').trim();
   if (initialHash && router.routes[initialHash]) {

@@ -52,8 +52,11 @@ const DEFAULT_STATE = {
     }
   ],
   mistakes: [],
+  soundScores: {},
   settings: {
     speechRate: 0.94,
+    gentleMode: false,
+    handsFreeMode: false,
     localApiKey: ''
   }
 };
@@ -218,13 +221,60 @@ class StorageManager {
     this.save();
   }
 
-  markPronunciationPracticed() {
+  markPronunciationPracticed(category = null, score = null) {
     const task = this.data.tasks.find(t => t.id === 'task-pronounce-1');
     if (task && !task.completed) {
       task.current = Math.min(task.target, task.current + 1);
       if (task.current >= task.target) task.completed = true;
-      this.save();
     }
+    if (category && typeof score === 'number') {
+      if (!this.data.soundScores) this.data.soundScores = {};
+      this.data.soundScores[category] = score;
+    }
+    this.save();
+  }
+
+  getPersonalFocus() {
+    const mistakes = this.data.mistakes || [];
+    const soundScores = this.data.soundScores || {};
+
+    // Check lowest pronunciation category first if < 85%
+    let lowestCat = null;
+    let lowestScore = 100;
+    for (const [cat, sc] of Object.entries(soundScores)) {
+      if (sc < lowestScore) {
+        lowestScore = sc;
+        lowestCat = cat;
+      }
+    }
+
+    const joined = mistakes.slice(0, 12).map(m => `${m.original} ${m.explanation}`).join(' ').toLowerCase();
+    if (/since|for|from|preposition|in |on |at /.test(joined)) {
+      return {
+        tag: 'Prepositions & Time',
+        summary: 'Practice using "since", "for", "in", and "on" naturally in sentences.',
+        topic: 'Practice talking about my daily schedule and how long I have worked or studied using since and for'
+      };
+    }
+    if (/tense|yesterday|was|were|did|went|had/.test(joined)) {
+      return {
+        tag: 'Past Tense Storytelling',
+        summary: 'Smoothly describe past events without mixing present and past verbs.',
+        topic: 'Tell a short story about what I did yesterday and last weekend'
+      };
+    }
+    if (lowestCat && lowestScore < 85) {
+      return {
+        tag: `${lowestCat} Clarity`,
+        summary: `Your recent ${lowestCat} drill scored ${lowestScore}% — let us weave those sounds into conversation.`,
+        topic: `Have a conversation focusing on clear ${lowestCat} pronunciation`
+      };
+    }
+    return {
+      tag: 'Natural Daily Fluency',
+      summary: 'Build effortless confidence with warm 3-sentence answers and follow-ups.',
+      topic: 'Warm everyday conversation to build smooth spoken English flow'
+    };
   }
 
   addCustomTask(title, target = 1) {

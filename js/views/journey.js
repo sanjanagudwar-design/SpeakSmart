@@ -47,11 +47,11 @@ const LEVEL_QUESTIONS = [
   }
 ];
 
-export function renderJourney(router) {
+export function renderJourney(router, params = {}) {
   const container = document.createElement('div');
   container.className = 'journey-shell view-enter';
 
-  let activeSection = 'habit'; // 'habit', 'doubt', 'level', 'settings'
+  let activeSection = params?.section || 'habit'; // 'habit', 'doubt', 'level', 'settings'
   let doubtHistory = [];
   let doubtLoading = false;
   let doubtError = null;
@@ -90,6 +90,7 @@ export function renderJourney(router) {
     const settings = data.settings;
     const nativeMeta = i18n.getLanguageMeta();
     const weekDays = getLast7Days();
+    const personalFocus = storage.getPersonalFocus();
 
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3);">
@@ -110,6 +111,21 @@ export function renderJourney(router) {
       </div>
 
       ${activeSection === 'habit' ? `
+        <!-- Smart Personal Focus Recommendation -->
+        <div class="card" style="background: linear-gradient(135deg, #FFFFFF 0%, #f1faf6 100%); border-color: var(--color-green-soft);">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3);">
+            <div style="flex: 1; min-width: 240px;">
+              <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.sparkle} Recommended Focus for Today</span>
+              <h3 style="margin-bottom: 4px;">${escapeHtml(personalFocus.tag)}</h3>
+              <p style="font-size: var(--text-sm); margin-bottom: 0;">${escapeHtml(personalFocus.summary)}</p>
+            </div>
+            <button type="button" id="launch-focus-btn" class="btn btn-primary">
+              ${ICONS.mic}
+              <span>Practice This Now</span>
+            </button>
+          </div>
+        </div>
+
         <!-- 7-Day Rhythm Card -->
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-4);">
@@ -307,6 +323,11 @@ export function renderJourney(router) {
   }
 
   function attachEvents() {
+    container.querySelector('#launch-focus-btn')?.addEventListener('click', () => {
+      const pf = storage.getPersonalFocus();
+      router.navigate('speak', true, { focusLabel: pf.tag, focusTopic: pf.topic });
+    });
+
     container.querySelectorAll('[data-sec]').forEach(btn => {
       btn.addEventListener('click', () => {
         activeSection = btn.dataset.sec;

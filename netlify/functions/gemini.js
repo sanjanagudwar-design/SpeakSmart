@@ -9,7 +9,7 @@ export async function handler(event, context) {
   const headers = {
     'Access-Control-Allow-Origin': '*',
     'Access-Control-Allow-Headers': 'Content-Type, x-gemini-api-key',
-    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Content-Type': 'application/json'
   };
 
@@ -20,11 +20,24 @@ export async function handler(event, context) {
     };
   }
 
+  if (event.httpMethod === 'GET') {
+    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    return {
+      statusCode: 200,
+      headers,
+      body: JSON.stringify({
+        ok: true,
+        hasServerKey: Boolean(process.env.GEMINI_API_KEY),
+        model
+      })
+    };
+  }
+
   if (event.httpMethod !== 'POST') {
     return {
       statusCode: 405,
       headers,
-      body: JSON.stringify({ error: 'Method not allowed. Use POST.' })
+      body: JSON.stringify({ error: 'Method not allowed. Use GET or POST.' })
     };
   }
 

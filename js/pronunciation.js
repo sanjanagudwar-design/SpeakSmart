@@ -86,6 +86,42 @@ export const PRACTICE_SENTENCES = [
   }
 ];
 
+export const ECHO_DIALOGUES = [
+  {
+    id: 'e1',
+    title: 'Echo: Polite Meeting Interruption',
+    cue: 'Colleague says: "So we can finalize the slides by Friday evening."',
+    sentence: 'Sorry to jump in, could we double-check the client feedback first?',
+    focusSound: 'Natural rising tone on "Sorry to jump in" with a brief pause before "could we"',
+    stressGuides: [
+      { word: 'double-check', syllables: 'DUB-ul-chek' },
+      { word: 'client', syllables: 'KLY-unt' }
+    ]
+  },
+  {
+    id: 'e2',
+    title: 'Echo: Asking for Extra Time',
+    cue: 'Manager asks: "Is the report ready to send out right now?"',
+    sentence: 'I am almost done, and I will share the final draft within an hour.',
+    focusSound: 'Smooth linking between "within an hour" (say "within-an-our")',
+    stressGuides: [
+      { word: 'almost', syllables: 'AWL-most' },
+      { word: 'within', syllables: 'with-IN' }
+    ]
+  },
+  {
+    id: 'e3',
+    title: 'Echo: Warm Coffee Shop Request',
+    cue: 'Barista asks: "What would you like to order today?"',
+    sentence: 'Could I please have a medium iced coffee with less sugar?',
+    focusSound: 'Polite softened request starting with "Could I please..."',
+    stressGuides: [
+      { word: 'medium', syllables: 'MEE-dee-um' },
+      { word: 'sugar', syllables: 'SHU-ger' }
+    ]
+  }
+];
+
 export class PronunciationAnalyzer {
   static clean(text) {
     return (text || '')

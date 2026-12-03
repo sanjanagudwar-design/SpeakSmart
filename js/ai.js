@@ -13,6 +13,25 @@ class AiService {
     this.endpoint = APP_CONFIG.apiEndpoint;
   }
 
+  async checkHealth() {
+    const hasLocalKey = Boolean(storage.get().settings.localApiKey);
+    try {
+      const res = await fetch(this.endpoint, { method: 'GET' });
+      if (!res.ok) {
+        return { ready: hasLocalKey, source: hasLocalKey ? 'local' : 'none', model: null };
+      }
+      const data = await res.json();
+      const ready = Boolean(data.hasServerKey || hasLocalKey);
+      return {
+        ready,
+        source: data.hasServerKey ? 'server' : (hasLocalKey ? 'local' : 'none'),
+        model: data.model || null
+      };
+    } catch (e) {
+      return { ready: hasLocalKey, source: hasLocalKey ? 'local' : 'none', model: null };
+    }
+  }
+
   async callGemini({ contents, systemInstruction, temperature = 0.7 }) {
     const localKey = storage.get().settings.localApiKey;
     const headers = {
