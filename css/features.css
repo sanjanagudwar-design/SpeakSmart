@@ -144,6 +144,14 @@
   scrollbar-width: none;
 }
 
+@media (min-width: 720px) {
+  .scenario-strip {
+    flex-wrap: wrap;
+    justify-content: center;
+    overflow-x: visible;
+  }
+}
+
 .scenario-strip::-webkit-scrollbar { display: none; }
 
 .scenario-pill {
@@ -285,6 +293,13 @@
   padding-bottom: 4px;
 }
 
+@media (min-width: 720px) {
+  .drill-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
 .drill-tab {
   flex-shrink: 0;
   padding: 0.45rem 0.95rem;
@@ -407,17 +422,25 @@
 
 .week-rhythm-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+}
+
+@media (min-width: 560px) {
+  .week-rhythm-grid {
+    gap: 8px;
+  }
 }
 
 .day-dot-card {
+  min-width: 0;
+  overflow: hidden;
   background: var(--color-bg);
   border: 1px solid var(--color-card-border);
   border-radius: var(--radius-md);
-  padding: 0.6rem 0.25rem;
+  padding: 0.5rem 0.15rem;
   text-align: center;
-  font-size: var(--text-xs);
+  font-size: 0.7rem;
   font-weight: 700;
   color: var(--color-text-muted);
 }

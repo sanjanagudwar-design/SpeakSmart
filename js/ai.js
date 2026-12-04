@@ -65,7 +65,7 @@ class AiService {
       try {
         const errJson = await response.json();
         if (errJson.code === 'MISSING_API_KEY') {
-          errMsg = 'AI Key not configured on server. Please add GEMINI_API_KEY to your Netlify Environment Variables or configure a local testing key in your Profile.';
+          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify or a temporary key in Journey > Settings.';
         } else if (errJson.error) {
           errMsg = errJson.error;
         }

@@ -54,7 +54,7 @@ const DEFAULT_STATE = {
   mistakes: [],
   soundScores: {},
   settings: {
-    speechRate: 0.94,
+    speechRate: 0.95,
     gentleMode: false,
     handsFreeMode: false,
     localApiKey: ''
@@ -301,6 +301,13 @@ class StorageManager {
   deleteTask(taskId) {
     this.data.tasks = this.data.tasks.filter(t => t.id !== taskId);
     this.save();
+  }
+
+  resetAll() {
+    localStorage.removeItem(this.key);
+    localStorage.removeItem('SPEAKSMART_V1');
+    this.data = JSON.parse(JSON.stringify(DEFAULT_STATE));
+    this.save(this.data);
   }
 }
 

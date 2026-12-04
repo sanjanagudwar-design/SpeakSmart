@@ -55,7 +55,7 @@ export function renderSpeakRoom(router, params = {}) {
 
   const data = storage.get();
   const nativeMeta = i18n.getLanguageMeta();
-  let voiceRate = data.settings.speechRate || 0.94;
+  let voiceRate = data.settings.speechRate || 0.95;
   let gentleMode = Boolean(data.settings.gentleMode);
   let handsFreeMode = Boolean(data.settings.handsFreeMode);
   let autoListenTimer = null;
@@ -186,7 +186,7 @@ export function renderSpeakRoom(router, params = {}) {
               ${gentleMode ? 'Gentle: ON' : 'Gentle'}
             </button>
             <button type="button" id="toggle-speed-btn" class="btn btn-sm" style="background: rgba(255,255,255,0.12); color: #ffffff; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);">
-              ${isSlow ? '0.8x Gentle' : '0.94x Natural'}
+              ${isSlow ? '0.80x Gentle' : '0.95x Natural'}
             </button>
             <button type="button" id="toggle-mute-btn" class="btn btn-sm" style="background: rgba(255,255,255,0.12); color: #ffffff; min-height: 36px; min-width: 36px; padding: 0 8px;" title="Toggle voice output">
               ${speech.isMuted ? ICONS.speakerMute : ICONS.speaker}
@@ -456,7 +456,7 @@ export function renderSpeakRoom(router, params = {}) {
 
     container.querySelector('#toggle-gentle-btn')?.addEventListener('click', () => {
       gentleMode = !gentleMode;
-      if (gentleMode) voiceRate = 0.82;
+      if (gentleMode) voiceRate = 0.8;
       storage.update(d => {
         d.settings.gentleMode = gentleMode;
         d.settings.speechRate = voiceRate;
@@ -475,7 +475,7 @@ export function renderSpeakRoom(router, params = {}) {
     });
 
     container.querySelector('#toggle-speed-btn')?.addEventListener('click', () => {
-      voiceRate = voiceRate <= 0.84 ? 0.94 : 0.8;
+      voiceRate = voiceRate <= 0.84 ? 0.95 : 0.8;
       storage.update(d => { d.settings.speechRate = voiceRate; });
       renderDom();
     });

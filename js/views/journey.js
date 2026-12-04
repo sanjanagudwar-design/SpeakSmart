@@ -95,18 +95,18 @@ export function renderJourney(router, params = {}) {
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3);">
         <div>
-          <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.tracker} Your Journey</span>
-          <h1 class="serif-heading" style="margin-bottom: 4px;">Daily Rhythm &amp; Coach Help</h1>
+          <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.tracker} ${i18n.t('journey.badge', 'Your Journey')}</span>
+          <h1 class="serif-heading" style="margin-bottom: 4px;">${i18n.t('journey.title', 'Daily Rhythm & Coach Help')}</h1>
           <p style="font-size: var(--text-sm); margin-bottom: 0;">
-            Build a steady speaking habit, ask grammar doubts in ${escapeHtml(nativeMeta.nativeName)}, or tune your settings.
+            ${i18n.t('journey.subtitle', `Build a steady speaking habit, ask grammar doubts in ${nativeMeta.nativeName}, or tune your settings.`)}
           </p>
         </div>
 
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-          <button type="button" class="btn btn-sm ${activeSection === 'habit' ? 'btn-navy' : 'btn-outline'}" data-sec="habit">Habit &amp; Tasks</button>
-          <button type="button" class="btn btn-sm ${activeSection === 'doubt' ? 'btn-navy' : 'btn-outline'}" data-sec="doubt">Ask a Doubt</button>
-          <button type="button" class="btn btn-sm ${activeSection === 'level' ? 'btn-navy' : 'btn-outline'}" data-sec="level">Level Check</button>
-          <button type="button" class="btn btn-sm ${activeSection === 'settings' ? 'btn-navy' : 'btn-outline'}" data-sec="settings">Settings</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'habit' ? 'btn-navy' : 'btn-outline'}" data-sec="habit">${i18n.t('journey.tabs.habit', 'Habit & Tasks')}</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'doubt' ? 'btn-navy' : 'btn-outline'}" data-sec="doubt">${i18n.t('journey.tabs.doubt', 'Ask a Doubt')}</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'level' ? 'btn-navy' : 'btn-outline'}" data-sec="level">${i18n.t('journey.tabs.level', 'Level Check')}</button>
+          <button type="button" class="btn btn-sm ${activeSection === 'settings' ? 'btn-navy' : 'btn-outline'}" data-sec="settings">${i18n.t('journey.tabs.settings', 'Settings')}</button>
         </div>
       </div>
 
@@ -270,7 +270,7 @@ export function renderJourney(router, params = {}) {
 
       ${activeSection === 'settings' ? `
         <div class="card">
-          <h3 style="margin-bottom: var(--space-4);">Language &amp; Voice Preferences</h3>
+          <h3 style="margin-bottom: var(--space-4);">${i18n.t('journey.prefsTitle', 'Language & Voice Preferences')}</h3>
 
           <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
             <label style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px;">
@@ -298,9 +298,9 @@ export function renderJourney(router, params = {}) {
 
           <div>
             <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px;">
-              Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.94}</span>x)
+              Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.95}</span>x)
             </label>
-            <input type="range" id="speech-rate-slider" min="0.7" max="1.2" step="0.05" value="${settings.speechRate || 0.94}" style="width: 100%; accent-color: var(--color-green);" />
+            <input type="range" id="speech-rate-slider" min="0.7" max="1.2" step="0.05" value="${settings.speechRate || 0.95}" style="width: 100%; accent-color: var(--color-green);" />
           </div>
         </div>
 
@@ -315,6 +315,17 @@ export function renderJourney(router, params = {}) {
             ${settings.localApiKey ? `<button type="button" id="clear-key-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger);">Clear</button>` : ''}
           </div>
           ${keySavedNotice ? `<div style="margin-top: 8px; font-size: var(--text-xs); color: var(--color-green-hover); font-weight: 700;">Saved in browser storage.</div>` : ''}
+        </div>
+
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          <div>
+            <strong style="color: var(--color-navy);">Fresh Start</strong>
+            <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Clear local progress and return to the Welcome screen</div>
+          </div>
+          <button type="button" id="reset-progress-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger); border-color: #f3c4c4;">
+            ${ICONS.trash}
+            <span>${i18n.t('journey.resetData', 'Reset All Progress')}</span>
+          </button>
         </div>
       ` : ''}
     `;
@@ -331,6 +342,9 @@ export function renderJourney(router, params = {}) {
     container.querySelectorAll('[data-sec]').forEach(btn => {
       btn.addEventListener('click', () => {
         activeSection = btn.dataset.sec;
+        if (router?.routeParams) {
+          router.routeParams.section = activeSection;
+        }
         renderDom();
       });
     });
@@ -456,6 +470,11 @@ export function renderJourney(router, params = {}) {
       storage.update(d => { d.settings.localApiKey = ''; });
       keySavedNotice = false;
       renderDom();
+    });
+    container.querySelector('#reset-progress-btn')?.addEventListener('click', async () => {
+      storage.resetAll();
+      await i18n.setUiInEnglish(true);
+      router.navigate('welcome');
     });
   }
 

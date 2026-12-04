@@ -81,10 +81,10 @@ class AppRouter {
     const uiInEn = i18n.isUiInEnglish();
 
     const navItems = [
-      { id: 'speak', label: uiInEn ? 'Speak' : i18n.t('nav.practice', 'Speak'), icon: ICONS.mic },
-      { id: 'sound-lab', label: uiInEn ? 'Sound Lab' : i18n.t('pronounce.title', 'Sound Lab'), icon: ICONS.target },
-      { id: 'wordbook', label: uiInEn ? 'Wordbook' : i18n.t('tracker.vocabVault', 'Wordbook'), icon: ICONS.book },
-      { id: 'journey', label: uiInEn ? 'Journey' : i18n.t('nav.tracker', 'Journey'), icon: ICONS.tracker }
+      { id: 'speak', label: uiInEn ? 'Speak' : i18n.t('nav.speak', 'Speak'), icon: ICONS.mic },
+      { id: 'sound-lab', label: uiInEn ? 'Sound Lab' : i18n.t('nav.soundLab', 'Sound Lab'), icon: ICONS.target },
+      { id: 'wordbook', label: uiInEn ? 'Wordbook' : i18n.t('nav.wordbook', 'Wordbook'), icon: ICONS.book },
+      { id: 'journey', label: uiInEn ? 'Journey' : i18n.t('nav.journey', 'Journey'), icon: ICONS.tracker }
     ];
 
     layout.innerHTML = `
@@ -113,7 +113,7 @@ class AppRouter {
           <div class="topbar-controls">
             <button type="button" class="bridge-pill-btn" id="topbar-ai-status" title="AI connection status" style="border-color: ${this.aiHealth.ready ? 'var(--color-green-soft)' : '#f7dfa6'}; background: ${this.aiHealth.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)'}; color: ${this.aiHealth.ready ? 'var(--color-green-hover)' : '#8f5c04'};">
               <span style="width: 8px; height: 8px; border-radius: 50%; background: ${this.aiHealth.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span>
-              <span>${this.aiHealth.ready ? 'AI Ready' : 'Add AI Key'}</span>
+              <span>${this.aiHealth.ready ? 'AI Ready' : 'AI Key'}</span>
             </button>
             <button type="button" class="bridge-pill-btn" id="topbar-ui-toggle" title="Switch UI between English and Native">
               ${ICONS.globe}
@@ -172,7 +172,7 @@ async function bootstrap() {
         btn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
         btn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
         btn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
-        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span>${health.ready ? 'AI Ready' : 'Add AI Key'}</span>`;
+        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span>${health.ready ? 'AI Ready' : 'AI Key'}</span>`;
       }
     }
   });

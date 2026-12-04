@@ -61,7 +61,7 @@ export function renderWordbook() {
             <p style="margin-bottom: 0;">Save words in the Speaking Room or add Power Words below to practice flashcards!</p>
           </div>
         ` : `
-          <div class="flashcard-stage" id="flashcard-stage" role="button" tabindex="0">
+          <div class="flashcard-stage" id="flashcard-stage">
             <span class="badge badge-dark" style="margin-bottom: var(--space-3);">
               Card ${safeCardIdx + 1} of ${vocab.length} &bull; Tap card to flip
             </span>

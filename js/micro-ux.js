@@ -147,10 +147,14 @@ export function attachWordInspector(container, nativeMeta) {
 
     const rect = wordEl.getBoundingClientRect();
     const parentRect = container.getBoundingClientRect();
-    const topOffset = Math.max(12, rect.bottom - parentRect.top + 8);
+    const popHeight = popover.offsetHeight || 165;
+    const spaceBelow = parentRect.bottom - rect.bottom;
+    const topOffset = spaceBelow < popHeight + 24
+      ? Math.max(12, rect.top - parentRect.top - popHeight - 8)
+      : Math.max(12, rect.bottom - parentRect.top + 8);
     const leftOffset = Math.min(
       Math.max(12, rect.left - parentRect.left - 20),
-      Math.max(12, parentRect.width - 300)
+      Math.max(12, parentRect.width - 304)
     );
     popover.style.top = `${topOffset}px`;
     popover.style.left = `${leftOffset}px`;

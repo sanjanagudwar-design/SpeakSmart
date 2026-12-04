@@ -8,7 +8,11 @@
     "home": "Home",
     "practice": "Practice",
     "tracker": "Tracker",
-    "profile": "Profile"
+    "profile": "Profile",
+    "speak": "Speak",
+    "soundLab": "Sound Lab",
+    "wordbook": "Wordbook",
+    "journey": "Journey"
   },
   "intro": {
     "welcome": "Welcome to SpeakSmart",
@@ -173,5 +177,25 @@
     "speechUnsupported": "Your browser does not fully support the Web Speech API. For the best voice experience, please use Google Chrome or Microsoft Edge.",
     "micDenied": "Microphone access was denied. Please allow microphone permissions in your browser bar to enable voice coaching.",
     "offlineNotice": "Offline Mode: Voice recognition is limited without an internet connection."
+  },
+  "welcome": {
+    "headline": "Speak English with calm, daily confidence.",
+    "chooseHelper": "Choose your native helper language:",
+    "helperNote": "Explanations, translations, and pronunciation tips will appear in your chosen language while you practice speaking English.",
+    "enterRoom": "Enter Speaking Room",
+    "hearVoice": "Hear Coach Voice"
+  },
+  "journey": {
+    "badge": "Your Journey",
+    "title": "Daily Rhythm & Coach Help",
+    "subtitle": "Build a steady speaking habit, ask grammar doubts, or tune your settings.",
+    "tabs": {
+      "habit": "Habit & Tasks",
+      "doubt": "Ask a Doubt",
+      "level": "Level Check",
+      "settings": "Settings"
+    },
+    "prefsTitle": "Language & Voice Preferences",
+    "resetData": "Reset All Progress"
   }
 }

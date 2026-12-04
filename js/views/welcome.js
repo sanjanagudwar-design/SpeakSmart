@@ -35,26 +35,26 @@ export function renderWelcome(router) {
 
           <button type="button" id="welcome-hear-btn" class="btn btn-outline btn-sm">
             ${ICONS.speaker}
-            <span>Hear Coach Voice</span>
+            <span>${i18n.t('welcome.hearVoice', 'Hear Coach Voice')}</span>
           </button>
         </div>
 
         <h1 class="serif-heading" style="margin-bottom: var(--space-2);">
-          Speak English with calm, daily confidence.
+          ${i18n.t('welcome.headline', 'Speak English with calm, daily confidence.')}
         </h1>
         <p style="font-size: 1.05rem; max-width: 620px; margin-bottom: var(--space-4);">
-          ${APP_CONFIG.description}
+          ${i18n.t('app.description', APP_CONFIG.description)}
         </p>
 
         <div style="border-top: 1px solid var(--color-card-border); padding-top: var(--space-5);">
           <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
             <strong style="color: var(--color-navy); font-size: var(--text-base);">
-              Choose your native helper language:
+              ${i18n.t('welcome.chooseHelper', 'Choose your native helper language:')}
             </strong>
             <span class="badge badge-green">${activeMeta.greeting} ${activeMeta.nativeName}</span>
           </div>
           <p style="font-size: var(--text-sm); margin-top: 4px; margin-bottom: 0;">
-            Explanations, translations, and pronunciation tips will appear in <strong>${activeMeta.name}</strong> while you practice speaking English.
+            ${i18n.t('welcome.helperNote', `Explanations, translations, and pronunciation tips will appear in ${activeMeta.name} while you practice speaking English.`)}
           </p>
 
           <div class="lang-chip-grid">
@@ -82,7 +82,7 @@ export function renderWelcome(router) {
           </div>
 
           <button type="button" id="enter-room-btn" class="btn btn-primary btn-lg">
-            <span>Enter Speaking Room</span>
+            <span>${i18n.t('welcome.enterRoom', 'Enter Speaking Room')}</span>
             <span class="flip-rtl">${ICONS.arrowRight}</span>
           </button>
         </div>
