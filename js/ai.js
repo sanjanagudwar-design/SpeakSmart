@@ -32,7 +32,7 @@ class AiService {
     }
   }
 
-  async callGemini({ contents, systemInstruction, temperature = 0.7 }) {
+  async callGemini({ contents, systemInstruction, temperature = 0.7, responseMimeType = 'application/json' }) {
     const localKey = storage.get().settings.localApiKey;
     const headers = {
       'Content-Type': 'application/json'
@@ -40,6 +40,14 @@ class AiService {
 
     if (localKey) {
       headers['x-gemini-api-key'] = localKey;
+    }
+
+    const generationConfig = {
+      temperature,
+      maxOutputTokens: 2048
+    };
+    if (responseMimeType) {
+      generationConfig.responseMimeType = responseMimeType;
     }
 
     let response;
@@ -50,10 +58,7 @@ class AiService {
         body: JSON.stringify({
           contents,
           systemInstruction,
-          generationConfig: {
-            temperature,
-            maxOutputTokens: 1000
-          }
+          generationConfig
         })
       });
     } catch (networkErr) {
@@ -372,7 +377,8 @@ Return ONLY valid JSON:
     const transcript = await this.callGemini({
       contents,
       systemInstruction: 'You are an accurate speech-to-text transcriber. Output only the exact spoken words.',
-      temperature: 0.1
+      temperature: 0.1,
+      responseMimeType: 'text/plain'
     });
 
     return (transcript || '').trim();

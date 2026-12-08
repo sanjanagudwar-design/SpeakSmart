@@ -1,0 +1,99 @@
+/**
+ * SpeakSmart Automated Verification Suite (npm test)
+ * Zero external dependencies — uses Node's built-in assert and fs modules.
+ */
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { handler } from '../netlify/functions/gemini.js';
+import { PronunciationAnalyzer, PRACTICE_SENTENCES, ECHO_DIALOGUES } from '../js/pronunciation.js';
+import { APP_CONFIG } from '../js/config.js';
+
+let passed = 0;
+
+function test(name, fn) {
+  return Promise.resolve()
+    .then(fn)
+    .then(() => {
+      passed++;
+      console.log(`  PASS  ${name}`);
+    });
+}
+
+console.log('Running SpeakSmart test suite...');
+
+await test('Serverless Gemini handler handles OPTIONS preflight (204)', async () => {
+  const res = await handler({ httpMethod: 'OPTIONS', headers: {} }, {});
+  assert.equal(res.statusCode, 204);
+});
+
+await test('Serverless Gemini handler returns health status on GET (200)', async () => {
+  const res = await handler({ httpMethod: 'GET', headers: {} }, {});
+  assert.equal(res.statusCode, 200);
+  const body = JSON.parse(res.body);
+  assert.equal(body.ok, true);
+  assert.equal(typeof body.hasServerKey, 'boolean');
+  assert.ok(body.model);
+});
+
+await test('Serverless Gemini handler rejects unsupported HTTP methods (405)', async () => {
+  const res = await handler({ httpMethod: 'PUT', headers: {} }, {});
+  assert.equal(res.statusCode, 405);
+});
+
+await test('Serverless Gemini handler requires API key on POST (401)', async () => {
+  const prev = process.env.GEMINI_API_KEY;
+  delete process.env.GEMINI_API_KEY;
+  const res = await handler({ httpMethod: 'POST', headers: {}, body: '{}' }, {});
+  if (prev !== undefined) process.env.GEMINI_API_KEY = prev;
+  assert.equal(res.statusCode, 401);
+  assert.equal(JSON.parse(res.body).code, 'MISSING_API_KEY');
+});
+
+await test('Serverless Gemini handler validates payload contents (400)', async () => {
+  const res = await handler({ httpMethod: 'POST', headers: { 'x-gemini-api-key': 'dummy' }, body: '{}' }, {});
+  assert.equal(res.statusCode, 400);
+});
+
+await test('PronunciationAnalyzer scores exact, empty, and partial transcripts accurately', () => {
+  const exact = PronunciationAnalyzer.evaluate('We will visit the water valley.', 'We will visit the water valley.');
+  assert.ok(exact.estimatedScore >= 95);
+  assert.equal(exact.wordsComparison.every(w => w.status === 'correct'), true);
+
+  const empty = PronunciationAnalyzer.evaluate('Thank you for thinking.', '');
+  assert.equal(empty.estimatedScore, 0);
+  assert.equal(empty.wordsComparison.every(w => w.status === 'missed'), true);
+
+  const partial = PronunciationAnalyzer.evaluate('She sells seashells smoothly.', 'She sells');
+  assert.ok(partial.estimatedScore > 10 && partial.estimatedScore < 80);
+});
+
+await test('All 8 locale files exist, parse cleanly, and include complete v2 sections', () => {
+  const en = JSON.parse(fs.readFileSync('./locales/en.json', 'utf8'));
+  const requiredSections = ['app', 'nav', 'welcome', 'speakRoom', 'soundLab', 'wordbook', 'journey', 'errors'];
+  for (const sec of requiredSections) {
+    assert.ok(sec in en, `en.json missing section ${sec}`);
+  }
+
+  for (const lang of ['hi', 'mr', 'pa', 'te', 'ta', 'bn', 'ur']) {
+    const loc = JSON.parse(fs.readFileSync(`./locales/${lang}.json`, 'utf8'));
+    for (const sec of requiredSections) {
+      assert.ok(sec in loc, `${lang}.json missing section ${sec}`);
+    }
+    assert.ok(loc.nav.speak && loc.nav.soundLab && loc.nav.wordbook && loc.nav.journey, `${lang}.json missing nav keys`);
+  }
+});
+
+await test('Config, pronunciation drills, echo dialogues, and PWA assets are present', () => {
+  assert.equal(APP_CONFIG.name, 'SpeakSmart');
+  assert.equal(APP_CONFIG.languages.length, 7);
+  assert.ok(APP_CONFIG.dailyScenarios.length >= 5);
+  assert.ok(PRACTICE_SENTENCES.length >= 4);
+  assert.ok(ECHO_DIALOGUES.length >= 3);
+  assert.ok(fs.existsSync('./icons/icon-192.png'));
+  assert.ok(fs.existsSync('./icons/icon-512.png'));
+  const manifest = JSON.parse(fs.readFileSync('./manifest.json', 'utf8'));
+  assert.equal(manifest.icons.length, 2);
+});
+
+console.log(`\nAll ${passed} tests passed!`);

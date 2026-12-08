@@ -5,6 +5,7 @@
 
 import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
+import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
 import { ICONS } from '../icons.js';
 import { escapeHtml, renderInlineDiff } from '../micro-ux.js';
@@ -35,22 +36,22 @@ export function renderWordbook() {
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3);">
         <div>
-          <span class="badge badge-amber" style="margin-bottom: 6px;">${ICONS.book} Wordbook</span>
-          <h1 class="serif-heading" style="margin-bottom: 4px;">Your Living Vocabulary &amp; Phrasing</h1>
+          <span class="badge badge-amber" style="margin-bottom: 6px;">${ICONS.book} ${i18n.t('wordbook.badge', 'Wordbook')}</span>
+          <h1 class="serif-heading" style="margin-bottom: 4px;">${i18n.t('wordbook.title', 'Your Living Vocabulary & Phrasing')}</h1>
           <p style="font-size: var(--text-sm); margin-bottom: 0;">
-            Every new word and phrasing upgrade from your AI conversations is collected here.
+            ${i18n.t('wordbook.subtitle', 'Every new word and phrasing upgrade from your AI conversations is collected here.')}
           </p>
         </div>
 
         <div style="display: flex; gap: 6px; flex-wrap: wrap;">
           <button type="button" id="wb-tab-deck" class="btn btn-sm ${activeTab === 'deck' ? 'btn-navy' : 'btn-outline'}">
-            Vault (${vocab.length})
+            ${i18n.t('wordbook.vaultTab', 'Vault')} (${vocab.length})
           </button>
           <button type="button" id="wb-tab-flash" class="btn btn-sm ${activeTab === 'flashcards' ? 'btn-navy' : 'btn-outline'}">
-            Flashcards
+            ${i18n.t('wordbook.flashcardsTab', 'Flashcards')}
           </button>
           <button type="button" id="wb-tab-upgrades" class="btn btn-sm ${activeTab === 'upgrades' ? 'btn-navy' : 'btn-outline'}">
-            Phrasing Notebook (${mistakes.length})
+            ${i18n.t('wordbook.upgradesTab', 'Phrasing Notebook')} (${mistakes.length})
           </button>
         </div>
       </div>
@@ -72,7 +73,7 @@ export function renderWordbook() {
               </h2>
               <button type="button" id="flash-hear-btn" class="btn btn-sm" style="background: rgba(255,255,255,0.14); color: #ffffff;">
                 ${ICONS.speaker}
-                <span>Hear Pronunciation</span>
+                <span>${i18n.t('wordbook.hearBtn', 'Hear Pronunciation')}</span>
               </button>
             ` : `
               <div style="font-size: var(--text-lg); font-weight: 700; color: var(--color-amber); margin-bottom: 6px;">
@@ -91,13 +92,13 @@ export function renderWordbook() {
 
           <div style="display: flex; justify-content: space-between; align-items: center;">
             <button type="button" id="flash-prev-btn" class="btn btn-outline btn-sm">
-              <span class="flip-rtl">${ICONS.arrowLeft}</span> Previous
+              <span class="flip-rtl">${ICONS.arrowLeft}</span> ${i18n.t('wordbook.prevBtn', 'Previous')}
             </button>
             <button type="button" id="flash-flip-btn" class="btn btn-outline btn-sm">
-              ${ICONS.refresh} Flip Card
+              ${ICONS.refresh} ${i18n.t('wordbook.flipBtn', 'Flip Card')}
             </button>
             <button type="button" id="flash-next-btn" class="btn btn-primary btn-sm">
-              Next Card <span class="flip-rtl">${ICONS.arrowRight}</span>
+              ${i18n.t('wordbook.nextBtn', 'Next Card')} <span class="flip-rtl">${ICONS.arrowRight}</span>
             </button>
           </div>
         `}
@@ -106,7 +107,7 @@ export function renderWordbook() {
       ${activeTab === 'deck' ? `
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4);">
-            <h3 style="margin: 0;">Saved Vocabulary</h3>
+            <h3 style="margin: 0;">${i18n.t('wordbook.savedTitle', 'Saved Vocabulary')}</h3>
             <input
               type="text"
               id="wb-search-input"
@@ -151,7 +152,7 @@ export function renderWordbook() {
 
         <!-- Curated Power Words Bank -->
         <div class="card">
-          <h3 style="margin-bottom: 6px;">Everyday Power Words</h3>
+          <h3 style="margin-bottom: 6px;">${i18n.t('wordbook.powerWordsTitle', 'Everyday Power Words')}</h3>
           <p style="font-size: var(--text-sm); margin-bottom: var(--space-4);">
             High-impact words used in Indian workplaces &amp; daily conversations. Tap to hear or add to your deck.
           </p>
@@ -184,7 +185,7 @@ export function renderWordbook() {
 
       ${activeTab === 'upgrades' ? `
         <div class="card">
-          <h3 style="margin-bottom: 6px;">Phrasing Upgrades Notebook</h3>
+          <h3 style="margin-bottom: 6px;">${i18n.t('wordbook.upgradesTitle', 'Phrasing Upgrades Notebook')}</h3>
           <p style="font-size: var(--text-sm); margin-bottom: var(--space-4);">
             Side-by-side improvements from your live AI conversations so you don't repeat small grammar slips.
           </p>

@@ -60,7 +60,7 @@ Most language apps trap learners behind menus and multiple-choice grammar quizze
 ### 4. 📈 Journey — Weekly Rhythm & Coach Help
 - **7-Day Speaking Rhythm:** Visual weekly activity tracker, daily speaking minutes goal, and custom task checklist.
 - **Ask a Doubt:** Grammar and phrasing Q&A supporting English, Hinglish, or your native language.
-- **Optional Level Calibration & Settings:** 5-question level check (`Beginner`, `Basic`, `Intermediate`), voice speed control (`0.70x`–`1.20x`), language switching, local API testing key, and full progress reset.
+- **Optional Level Calibration & Settings:** 5-question level check (`Beginner`, `Basic`, `Intermediate`), Coach Voice selector + preview, speaking speed control (`0.70x`–`1.20x`), language switching, local API testing key, and full progress reset.
 
 ---
 
@@ -69,36 +69,16 @@ Most language apps trap learners behind menus and multiple-choice grammar quizze
 ```text
 speaksmart/
 ├── index.html                   # PWA-ready SPA shell
-├── manifest.json                # Installable web app manifest
+├── manifest.json                # Installable web app manifest (192px & 512px PNG icons)
 ├── sw.js                        # Offline shell & Wordbook service worker
 ├── dev-server.mjs               # Local Node server with /api/gemini parity
 ├── netlify.toml                 # Netlify redirects & security headers
+├── icons/                       # Generated 192x192 & 512x512 SpeakSmart PNG icons
+├── test/
+│   └── run-tests.mjs            # Zero-dependency automated test suite (npm test)
 ├── netlify/functions/gemini.js  # Secure Gemini Flash serverless endpoint
-├── css/
-│   ├── variables.css            # Design tokens (#0B2545, #12A06B, #F4B63F, #F4F8F7)
-│   ├── base.css                 # Reset, fonts, accessibility (16px body, 44px targets)
-│   ├── layout.css               # Top Studio Bar + Mobile Bottom Nav
-│   ├── components.css           # Voice orb, inline diffs, word popover, receipt
-│   ├── features.css             # Speaking Room, Sound Lab, Wordbook, Journey
-│   └── rtl.css                  # Urdu RTL & Indic optical line-height tuning
-├── js/
-│   ├── app.js                   # Client router & live AI readiness indicator
-│   ├── config.js                # Brand name, logo SVG, languages, scenarios
-│   ├── storage.js               # Versioned localStorage & weak-spot analyzer
-│   ├── i18n.js                  # Reactive English/Native UI & RTL switcher
-│   ├── icons.js                 # Cohesive bespoke SVG icon system
-│   ├── speech.js                # Web Speech API + MediaRecorder fallback
-│   ├── audio-meter.js           # 60fps Web Audio microphone level analyzer
-│   ├── micro-ux.js              # LCS word diff, Tap-Any-Word popover, Session Receipt
-│   ├── ai.js                    # Gemini client, audio transcription & health check
-│   ├── pronunciation.js         # Levenshtein phonetic scoring, stress & echo drills
-│   └── views/
-│       ├── splash.js            # Brand splash screen
-│       ├── welcome.js           # Unified mother-tongue bridge onboarding
-│       ├── speak-room.js        # Live Speaking Room (Hero)
-│       ├── sound-lab.js         # Pronunciation drills, Echo & Custom Tester
-│       ├── wordbook.js          # Audio flashcards, Vault & Phrasing Notebook
-│       └── journey.js           # Weekly rhythm, Doubt helper, Level & Settings
+├── css/                         # Design tokens, studio layout, components, RTL
+├── js/                          # Modular ESM app, speech, audio meter, micro-UX, views
 └── locales/                     # en, hi, mr, pa, te, ta, bn, ur (RTL)
 ```
 
@@ -110,11 +90,13 @@ speaksmart/
 - **Environment Configuration:**
   - `GEMINI_API_KEY`: Your Google Gemini API key (held server-side).
   - `GEMINI_MODEL`: Supported Gemini Flash model (defaults to `gemini-2.5-flash`).
+  - `ALLOWED_ORIGIN`: Optional CORS origin restriction for production (defaults to `*`).
+- **Structured JSON Reliability:** Requests to Gemini enforce `responseMimeType: "application/json"` with a `2048`-token output budget for coaching turns.
 - **Honest Error States:** Never swaps in fake canned AI responses when offline or unconfigured—always displays a clear retryable notice.
 
 ---
 
-## 💻 Local Development
+## 💻 Local Development & Testing
 
 1. Copy `.env.example` to `.env` and add your Gemini API key:
    ```bash
@@ -125,7 +107,11 @@ speaksmart/
    ```bash
    npm run dev
    ```
-3. Open **http://localhost:3000** in **Google Chrome** or **Microsoft Edge**.
+3. Run the automated test suite:
+   ```bash
+   npm test
+   ```
+4. Open **http://localhost:3000** in **Google Chrome** or **Microsoft Edge**.
 
 ---
 

@@ -154,7 +154,7 @@ export function renderSpeakRoom(router, params = {}) {
 
         <div style="display: flex; align-items: center; gap: 8px;">
           <span style="font-size: var(--text-xs); color: var(--color-text-muted); font-weight: 600;">
-            Word of the day: <strong style="color: var(--color-navy);">${escapeHtml(wotd.word)}</strong>
+            ${i18n.t('speakRoom.wordOfDay', 'Word of the day:')} <strong style="color: var(--color-navy);">${escapeHtml(wotd.word)}</strong>
           </span>
           <button type="button" id="wotd-hear-mini" class="chat-audio-btn" style="width: 30px; height: 30px; min-width: 30px; min-height: 30px;" title="Hear word of the day">
             ${ICONS.speaker}
@@ -171,19 +171,19 @@ export function renderSpeakRoom(router, params = {}) {
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: var(--space-4);">
           <div class="mode-switch-bar" role="tablist" aria-label="Coach Mode">
             <button type="button" class="mode-switch-btn ${coachMode === 'english' ? 'active' : ''}" id="mode-eng-btn">
-              English Immersion
+              ${i18n.t('speakRoom.englishMode', 'English Immersion')}
             </button>
             <button type="button" class="mode-switch-btn ${coachMode === 'bilingual' ? 'active' : ''}" id="mode-bil-btn">
-              ${escapeHtml(nativeMeta.nativeName)} + English
+              ${escapeHtml(nativeMeta.nativeName)} ${i18n.t('speakRoom.bilingualSuffix', '+ English')}
             </button>
           </div>
 
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
             <button type="button" id="toggle-handsfree-btn" class="btn btn-sm" style="background: ${handsFreeMode ? 'var(--color-green)' : 'rgba(255,255,255,0.12)'}; color: #ffffff; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);" title="Auto-open mic after coach speaks">
-              ${handsFreeMode ? 'Hands-Free: ON' : 'Hands-Free'}
+              ${handsFreeMode ? i18n.t('speakRoom.handsFreeOn', 'Hands-Free: ON') : i18n.t('speakRoom.handsFreeOff', 'Hands-Free')}
             </button>
             <button type="button" id="toggle-gentle-btn" class="btn btn-sm" style="background: ${gentleMode ? 'rgba(244, 182, 63, 0.28)' : 'rgba(255,255,255,0.12)'}; color: ${gentleMode ? 'var(--color-amber)' : '#ffffff'}; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);" title="Slower voice & no red error marks">
-              ${gentleMode ? 'Gentle: ON' : 'Gentle'}
+              ${gentleMode ? i18n.t('speakRoom.gentleOn', 'Gentle: ON') : i18n.t('speakRoom.gentleOff', 'Gentle')}
             </button>
             <button type="button" id="toggle-speed-btn" class="btn btn-sm" style="background: rgba(255,255,255,0.12); color: #ffffff; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);">
               ${isSlow ? '0.80x Gentle' : '0.95x Natural'}
@@ -193,7 +193,7 @@ export function renderSpeakRoom(router, params = {}) {
             </button>
             ${hasUserSpoken ? `
               <button type="button" id="end-session-btn" class="btn btn-sm" style="background: rgba(244, 182, 63, 0.22); color: var(--color-amber); border: 1px solid rgba(244, 182, 63, 0.45); min-height: 36px; padding: 0.25rem 0.8rem; font-size: var(--text-xs);">
-                Finish Call
+                ${i18n.t('speakRoom.finishCall', 'Finish Call')}
               </button>
             ` : ''}
           </div>
@@ -231,14 +231,14 @@ export function renderSpeakRoom(router, params = {}) {
 
           <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: #e2edf8; margin-top: 6px;">
             ${isProcessing
-              ? 'Coach is preparing your response...'
+              ? i18n.t('speakRoom.thinking', 'Coach is preparing your response...')
               : (isListening
-                  ? 'Listening... speak naturally'
+                  ? i18n.t('speakRoom.listening', 'Listening... speak naturally')
                   : (isAiSpeaking
-                      ? 'Coach is speaking...'
+                      ? i18n.t('speakRoom.speaking', 'Coach is speaking...')
                       : (coachMode === 'bilingual'
                           ? `Tap mic to speak in ${bilingualMicLang === 'native' ? nativeMeta.nativeName : 'English'}`
-                          : 'Tap the mic and speak in English')))}
+                          : i18n.t('speakRoom.tapToSpeak', 'Tap the mic and speak in English'))))}
           </div>
 
           <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: var(--space-3);">
@@ -249,7 +249,7 @@ export function renderSpeakRoom(router, params = {}) {
             ` : ''}
             <button type="button" id="toggle-scaffolds-btn" class="btn btn-sm" style="background: rgba(255,255,255,0.12); color: #ffffff; min-height: 36px; font-size: var(--text-xs); padding: 0.25rem 0.8rem;">
               ${ICONS.lightbulb}
-              <span>${showScaffolds ? 'Hide Hints' : 'Need help replying?'}</span>
+              <span>${showScaffolds ? i18n.t('speakRoom.hideHints', 'Hide Hints') : i18n.t('speakRoom.needHelp', 'Need help replying?')}</span>
             </button>
           </div>
         </div>
@@ -339,7 +339,7 @@ export function renderSpeakRoom(router, params = {}) {
         />
         <button type="button" id="send-text-btn" class="btn btn-primary btn-sm" ${isProcessing ? 'disabled' : ''}>
           ${ICONS.send}
-          <span>Send</span>
+          <span>${i18n.t('speakRoom.send', 'Send')}</span>
         </button>
       </div>
 
@@ -349,7 +349,7 @@ export function renderSpeakRoom(router, params = {}) {
           <div class="feedback-header">
             <span style="font-weight: 700; font-size: var(--text-sm); color: var(--color-navy); display: inline-flex; align-items: center; gap: 6px;">
               ${ICONS.lightbulb}
-              <span>Coach Notes (${escapeHtml(nativeMeta.nativeName)} Guidance)</span>
+              <span>${i18n.t('speakRoom.coachNotes', 'Coach Notes')} (${escapeHtml(nativeMeta.nativeName)})</span>
             </span>
             <span class="badge badge-green">After Your Turn</span>
           </div>
@@ -358,7 +358,7 @@ export function renderSpeakRoom(router, params = {}) {
             <div style="background: #FAFDFC; border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);">
               <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px;">
                 <span style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-green-hover);">
-                  ${gentleMode ? 'Another Natural Way to Say It' : 'Cleaner Phrasing (Visual Diff)'}
+                  ${gentleMode ? i18n.t('speakRoom.anotherWay', 'Another Natural Way to Say It') : i18n.t('speakRoom.cleanerPhrasing', 'Cleaner Phrasing (Visual Diff)')}
                 </span>
                 <button type="button" class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(currentFeedback.betterSentence)}" title="Listen">
                   ${ICONS.speaker}
@@ -374,7 +374,7 @@ export function renderSpeakRoom(router, params = {}) {
             <div class="feedback-item">
               <div class="feedback-icon-box ${gentleMode ? 'icon-better' : 'icon-correction'}">${gentleMode ? ICONS.sparkle : ICONS.target}</div>
               <div class="feedback-body">
-                <div class="feedback-label" style="color: ${gentleMode ? 'var(--color-green-hover)' : '#b91c1c'};">${gentleMode ? 'Friendly Coach Note' : 'Correction'}</div>
+                <div class="feedback-label" style="color: ${gentleMode ? 'var(--color-green-hover)' : '#b91c1c'};">${gentleMode ? i18n.t('speakRoom.friendlyNote', 'Friendly Coach Note') : i18n.t('speakRoom.correction', 'Correction')}</div>
                 <div class="feedback-content">${escapeHtml(currentFeedback.correction)}</div>
               </div>
             </div>
@@ -382,7 +382,7 @@ export function renderSpeakRoom(router, params = {}) {
             <div class="feedback-item">
               <div class="feedback-icon-box icon-pronunciation">${ICONS.speaker}</div>
               <div class="feedback-body">
-                <div class="feedback-label" style="color: #0369a1;">Pronunciation Tip</div>
+                <div class="feedback-label" style="color: #0369a1;">${i18n.t('speakRoom.pronunciationTip', 'Pronunciation Tip')}</div>
                 <div class="feedback-content">${escapeHtml(currentFeedback.pronunciationTip)}</div>
               </div>
             </div>
@@ -392,7 +392,7 @@ export function renderSpeakRoom(router, params = {}) {
                 <div class="feedback-icon-box icon-vocab">${ICONS.book}</div>
                 <div class="feedback-body">
                   <div style="display: flex; align-items: center; justify-content: space-between; gap: 6px;">
-                    <div class="feedback-label" style="color: #9c6504;">Saved to Wordbook</div>
+                    <div class="feedback-label" style="color: #9c6504;">${i18n.t('speakRoom.savedToWordbook', 'Saved to Wordbook')}</div>
                     <button type="button" class="chat-audio-btn replay-speech-btn" data-text="${encodeURIComponent(currentFeedback.vocabWord.word)}" title="Listen">
                       ${ICONS.speaker}
                     </button>

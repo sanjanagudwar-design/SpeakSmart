@@ -5,9 +5,9 @@
  */
 
 export async function handler(event, context) {
-  // CORS Headers
+  // CORS Headers (configurable via ALLOWED_ORIGIN in production)
   const headers = {
-    'Access-Control-Allow-Origin': '*',
+    'Access-Control-Allow-Origin': process.env.ALLOWED_ORIGIN || '*',
     'Access-Control-Allow-Headers': 'Content-Type, x-gemini-api-key',
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
     'Content-Type': 'application/json'
@@ -74,7 +74,7 @@ export async function handler(event, context) {
       contents,
       generationConfig: {
         temperature: 0.7,
-        maxOutputTokens: 1000,
+        maxOutputTokens: 2048,
         ...(generationConfig || {})
       }
     };

@@ -20,6 +20,7 @@ class SpeechEngine {
 
     this.isListening = false;
     this.voices = [];
+    this.preferredVoiceURI = '';
     this.currentUtterance = null;
     this.isMuted = false;
 
@@ -343,12 +344,36 @@ class SpeechEngine {
     }
   }
 
+  setPreferredVoiceURI(uri) {
+    this.preferredVoiceURI = uri || '';
+  }
+
+  getEnglishVoices() {
+    if (!this.voices.length) this.loadVoices();
+    const enVoices = this.voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
+    // Put en-IN and Google/Natural voices first
+    return enVoices.sort((a, b) => {
+      const score = (v) => {
+        let s = 0;
+        if (v.lang.toLowerCase() === 'en-in') s += 10;
+        if (/natural|google|india|neerja|prabhat/i.test(v.name)) s += 5;
+        return s;
+      };
+      return score(b) - score(a);
+    });
+  }
+
   getBestVoice(targetLang) {
     if (!this.voices.length) {
       this.loadVoices();
     }
     const cleanTarget = targetLang.toLowerCase();
     const targetPrefix = cleanTarget.split('-')[0];
+
+    if (cleanTarget.startsWith('en') && this.preferredVoiceURI) {
+      const preferred = this.voices.find(v => v.voiceURI === this.preferredVoiceURI);
+      if (preferred) return preferred;
+    }
 
     let match = this.voices.find(v => v.lang.toLowerCase() === cleanTarget);
     if (match) return match;
@@ -357,7 +382,7 @@ class SpeechEngine {
     if (match) return match;
 
     if (cleanTarget.startsWith('en')) {
-      match = this.voices.find(v => v.name.includes('Google') || v.name.includes('Natural') || v.name.includes('India'));
+      match = this.voices.find(v => /india|natural|google/i.test(v.name));
       if (match) return match;
     }
 

@@ -65,10 +65,10 @@ export function renderSoundLab() {
 
     container.innerHTML = `
       <div>
-        <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.target} Sound Lab</span>
-        <h1 class="serif-heading" style="margin-bottom: 4px;">Clean Pronunciation &amp; Clarity</h1>
+        <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.target} ${i18n.t('soundLab.badge', 'Sound Lab')}</span>
+        <h1 class="serif-heading" style="margin-bottom: 4px;">${i18n.t('soundLab.title', 'Clean Pronunciation & Clarity')}</h1>
         <p style="font-size: var(--text-sm); margin-bottom: 0;">
-          Train tricky Indian-English sounds, hear syllable stress, or test any real sentence you need to say.
+          ${i18n.t('soundLab.subtitle', 'Train tricky Indian-English sounds, hear syllable stress, or test any real sentence you need to say.')}
         </p>
       </div>
 
@@ -80,10 +80,10 @@ export function renderSoundLab() {
           </button>
         `).join('')}
         <button type="button" class="drill-tab ${echoMode ? 'active' : ''}" id="echo-mode-tab">
-          Echo Dialogues
+          ${i18n.t('soundLab.echoTab', 'Echo Dialogues')}
         </button>
         <button type="button" class="drill-tab ${customMode ? 'active' : ''}" id="custom-mode-tab">
-          + Test Your Own Sentence
+          ${i18n.t('soundLab.customTab', '+ Test Your Own Sentence')}
         </button>
       </div>
 
@@ -144,11 +144,11 @@ export function renderSoundLab() {
         <div style="display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
           <button type="button" id="listen-target-btn" class="btn btn-outline btn-sm">
             ${ICONS.speaker}
-            <span>Listen (Natural)</span>
+            <span>${i18n.t('soundLab.listenNatural', 'Listen (Natural)')}</span>
           </button>
           <button type="button" id="listen-slow-btn" class="btn btn-outline btn-sm">
             ${ICONS.speaker}
-            <span>0.72x Slow</span>
+            <span>${i18n.t('soundLab.listenSlow', '0.72x Slow')}</span>
           </button>
         </div>
       </div>
@@ -170,7 +170,7 @@ export function renderSoundLab() {
         </div>
 
         <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);">
-          ${isListening ? 'Listening... speak the sentence aloud' : 'Tap mic & repeat the sentence clearly'}
+          ${isListening ? i18n.t('speakRoom.listening', 'Listening... speak the sentence aloud') : i18n.t('soundLab.promptSpeak', 'Tap mic & repeat the sentence clearly')}
         </div>
 
         ${userTranscript ? `
@@ -194,14 +194,14 @@ export function renderSoundLab() {
             <div style="text-align: center;">
               <div class="score-circle">${evaluationResult.estimatedScore}%</div>
               <div style="font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-top: 6px;">
-                Estimated Clarity
+                ${i18n.t('soundLab.estimatedClarity', 'Estimated Clarity')}
               </div>
             </div>
 
             <div style="flex: 1; min-width: 240px;">
               <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--color-green-hover); margin-bottom: 4px;">
                 ${ICONS.lightbulb}
-                <span>Mouth &amp; Sound Guide (${escapeHtml(nativeMeta.nativeName)}):</span>
+                <span>${i18n.t('soundLab.mouthGuide', 'Mouth & Sound Guide')} (${escapeHtml(nativeMeta.nativeName)}):</span>
               </div>
               <p style="font-size: var(--text-sm); color: var(--color-navy); margin-bottom: var(--space-2);">
                 ${escapeHtml(nativeTip)}

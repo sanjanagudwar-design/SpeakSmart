@@ -4,6 +4,7 @@
  */
 
 import { APP_CONFIG } from './config.js';
+import { storage } from './storage.js';
 import { i18n } from './i18n.js';
 import { ICONS } from './icons.js';
 import { speech } from './speech.js';
@@ -163,6 +164,8 @@ class AppRouter {
 
 async function bootstrap() {
   await i18n.init();
+  const savedVoice = storage.get().settings.preferredVoiceURI;
+  if (savedVoice) speech.setPreferredVoiceURI(savedVoice);
   const router = new AppRouter();
   ai.checkHealth().then(health => {
     router.aiHealth = health;

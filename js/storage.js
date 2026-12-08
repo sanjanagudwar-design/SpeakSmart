@@ -55,6 +55,7 @@ const DEFAULT_STATE = {
   soundScores: {},
   settings: {
     speechRate: 0.95,
+    preferredVoiceURI: '',
     gentleMode: false,
     handsFreeMode: false,
     localApiKey: ''

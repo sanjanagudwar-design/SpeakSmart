@@ -296,11 +296,31 @@ export function renderJourney(router, params = {}) {
             </div>
           </div>
 
-          <div>
+          <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
             <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px;">
               Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.95}</span>x)
             </label>
             <input type="range" id="speech-rate-slider" min="0.7" max="1.2" step="0.05" value="${settings.speechRate || 0.95}" style="width: 100%; accent-color: var(--color-green);" />
+          </div>
+
+          <div>
+            <label for="coach-voice-select" style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px;">
+              Preferred English Coach Voice
+            </label>
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <select id="coach-voice-select" class="chat-text-input" style="flex: 1; min-width: 220px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md); min-height: 44px;">
+                <option value="">Auto (Best English-India Voice)</option>
+                ${speech.getEnglishVoices().map(v => `
+                  <option value="${escapeHtml(v.voiceURI)}" ${settings.preferredVoiceURI === v.voiceURI ? 'selected' : ''}>
+                    ${escapeHtml(v.name)} (${escapeHtml(v.lang)})
+                  </option>
+                `).join('')}
+              </select>
+              <button type="button" id="preview-voice-btn" class="btn btn-outline btn-sm">
+                ${ICONS.speaker}
+                <span>Preview Voice</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -459,6 +479,17 @@ export function renderJourney(router, params = {}) {
       const lbl = container.querySelector('#rate-label');
       if (lbl) lbl.textContent = val;
       storage.update(d => { d.settings.speechRate = val; });
+    });
+    container.querySelector('#coach-voice-select')?.addEventListener('change', (e) => {
+      const uri = e.target.value;
+      speech.setPreferredVoiceURI(uri);
+      storage.update(d => { d.settings.preferredVoiceURI = uri; });
+    });
+    container.querySelector('#preview-voice-btn')?.addEventListener('click', () => {
+      speech.speak('Hello! I am your SpeakSmart English coach. Let us practice speaking clearly today.', {
+        lang: 'en-IN',
+        rate: storage.get().settings.speechRate || 0.95
+      });
     });
     container.querySelector('#save-key-btn')?.addEventListener('click', () => {
       const val = container.querySelector('#local-key-input').value.trim();
