@@ -94,6 +94,10 @@ await test('Config, pronunciation drills, echo dialogues, and PWA assets are pre
   assert.ok(fs.existsSync('./icons/icon-512.png'));
   const manifest = JSON.parse(fs.readFileSync('./manifest.json', 'utf8'));
   assert.equal(manifest.icons.length, 2);
+  assert.equal(manifest.theme_color, '#0B2545');
+  assert.equal(manifest.start_url, '/');
+  const envEx = fs.readFileSync('./.env.example', 'utf8');
+  assert.ok(envEx.includes('GEMINI_API_KEY=') && envEx.includes('GEMINI_MODEL=') && envEx.includes('ALLOWED_ORIGIN='));
 });
 
 console.log(`\nAll ${passed} tests passed!`);

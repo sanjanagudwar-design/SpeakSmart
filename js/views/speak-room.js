@@ -229,7 +229,7 @@ export function renderSpeakRoom(router, params = {}) {
             <div class="wave-bar"></div>
           </div>
 
-          <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: #e2edf8; margin-top: 6px;">
+          <div id="mic-status-label" aria-live="polite" style="font-weight: 600; font-size: var(--text-sm); color: #e2edf8; margin-top: 6px;">
             ${isProcessing
               ? i18n.t('speakRoom.thinking', 'Coach is preparing your response...')
               : (isListening
