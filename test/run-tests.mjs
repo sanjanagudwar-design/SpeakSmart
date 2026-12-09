@@ -90,6 +90,9 @@ await test('Config, pronunciation drills, echo dialogues, and PWA assets are pre
   assert.ok(APP_CONFIG.dailyScenarios.length >= 5);
   assert.ok(PRACTICE_SENTENCES.length >= 4);
   assert.ok(ECHO_DIALOGUES.length >= 3);
+  for (const d of ECHO_DIALOGUES) {
+    assert.ok(d.cue && d.sentence && Array.isArray(d.stressGuides), `Invalid echo dialogue ${d.id}`);
+  }
   assert.ok(fs.existsSync('./icons/icon-192.png'));
   assert.ok(fs.existsSync('./icons/icon-512.png'));
   const manifest = JSON.parse(fs.readFileSync('./manifest.json', 'utf8'));

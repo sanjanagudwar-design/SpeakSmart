@@ -96,8 +96,14 @@ export function renderSoundLab() {
               </button>
             `).join('')}
           </div>
-          <div style="font-size: var(--text-sm); color: var(--color-text-muted);">
-            <strong>Context:</strong> ${escapeHtml(item.cue || '')}
+          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;">
+            <div style="font-size: var(--text-sm); color: var(--color-text-muted);">
+              <strong>Context:</strong> ${escapeHtml(item.cue || '')}
+            </div>
+            <button type="button" id="listen-cue-btn" class="btn btn-outline btn-sm" style="min-height: 36px; font-size: var(--text-xs);">
+              ${ICONS.speaker}
+              <span>Hear Cue</span>
+            </button>
           </div>
         </div>
       ` : ''}
@@ -169,7 +175,7 @@ export function renderSoundLab() {
           </button>
         </div>
 
-        <div id="mic-status-label" style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);">
+        <div id="mic-status-label" aria-live="polite" style="font-weight: 600; font-size: var(--text-sm); color: var(--color-navy);">
           ${isListening ? i18n.t('speakRoom.listening', 'Listening... speak the sentence aloud') : i18n.t('soundLab.promptSpeak', 'Tap mic & repeat the sentence clearly')}
         </div>
 
@@ -266,6 +272,13 @@ export function renderSoundLab() {
         customSentence = val;
         resetAttempt();
         renderDom();
+      }
+    });
+
+    container.querySelector('#listen-cue-btn')?.addEventListener('click', () => {
+      if (item.cue) {
+        const cleanCue = item.cue.replace(/^[^:]+:\s*/, '');
+        speech.speak(cleanCue, { lang: 'en-IN', rate: 0.94 });
       }
     });
 
