@@ -88,6 +88,13 @@ await test('Config, pronunciation drills, echo dialogues, and PWA assets are pre
   assert.equal(APP_CONFIG.name, 'SpeakSmart');
   assert.equal(APP_CONFIG.languages.length, 7);
   assert.ok(APP_CONFIG.dailyScenarios.length >= 5);
+  for (const sc of APP_CONFIG.dailyScenarios) {
+    assert.ok(sc.id && sc.label && sc.opening && sc.promptHint, `Invalid scenario ${sc.id}`);
+  }
+  assert.ok(APP_CONFIG.wordsOfTheDay.length >= 4);
+  for (const w of APP_CONFIG.wordsOfTheDay) {
+    assert.ok(w.word && w.phonetic && w.partOfSpeech && w.meaning && w.example, `Invalid word ${w.word}`);
+  }
   assert.ok(PRACTICE_SENTENCES.length >= 4);
   assert.ok(ECHO_DIALOGUES.length >= 3);
   for (const d of ECHO_DIALOGUES) {

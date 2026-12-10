@@ -101,6 +101,9 @@ export function renderWordbook() {
               ${i18n.t('wordbook.nextBtn', 'Next Card')} <span class="flip-rtl">${ICONS.arrowRight}</span>
             </button>
           </div>
+          <div style="text-align: center; font-size: var(--text-xs); color: var(--color-text-light);">
+            Shortcuts: &larr; / &rarr; Navigate &bull; Space Flip &bull; H Hear
+          </div>
         `}
       ` : ''}
 
@@ -108,14 +111,17 @@ export function renderWordbook() {
         <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4);">
             <h3 style="margin: 0;">${i18n.t('wordbook.savedTitle', 'Saved Vocabulary')}</h3>
-            <input
-              type="text"
-              id="wb-search-input"
-              class="chat-text-input"
-              style="max-width: 280px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);"
-              placeholder="Search English or native meaning..."
-              value="${escapeHtml(searchQuery)}"
-            />
+            <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+              <input
+                type="text"
+                id="wb-search-input"
+                class="chat-text-input"
+                style="max-width: 240px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);"
+                placeholder="Search English or native meaning..."
+                value="${escapeHtml(searchQuery)}"
+              />
+              ${vocab.length ? `<button type="button" id="wb-export-csv-btn" class="btn btn-outline btn-sm">Export CSV</button>` : ''}
+            </div>
           </div>
 
           ${filteredVocab.length === 0 ? `
@@ -267,6 +273,21 @@ export function renderWordbook() {
       }
     });
 
+    container.querySelector('#wb-export-csv-btn')?.addEventListener('click', () => {
+      const csvCell = (val) => `"${String(val || '').replace(/"/g, '""')}"`;
+      const rows = [
+        ['Word', 'Meaning', 'Native Meaning', 'Example'],
+        ...vocab.map(v => [v.word, v.meaning, v.nativeMeaning, v.example])
+      ].map(r => r.map(csvCell).join(',')).join('\n');
+      const blob = new Blob([rows], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'speaksmart-vocabulary.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
     container.querySelectorAll('.wb-hear-btn').forEach(btn => {
       btn.addEventListener('click', () => {
         speech.speak(decodeURIComponent(btn.dataset.text), { lang: 'en-IN', rate: 0.88 });
@@ -295,6 +316,33 @@ export function renderWordbook() {
       });
     });
   }
+
+  const onFlashKey = (e) => {
+    if (!container.isConnected) {
+      document.removeEventListener('keydown', onFlashKey);
+      return;
+    }
+    if (activeTab !== 'flashcards' || ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) return;
+    const vocab = storage.get().vocabulary || [];
+    if (!vocab.length) return;
+    if (e.key === 'ArrowRight') {
+      cardIdx = (cardIdx + 1) % vocab.length;
+      isFlipped = false;
+      renderDom();
+    } else if (e.key === 'ArrowLeft') {
+      cardIdx = (cardIdx - 1 + vocab.length) % vocab.length;
+      isFlipped = false;
+      renderDom();
+    } else if (e.code === 'Space') {
+      e.preventDefault();
+      isFlipped = !isFlipped;
+      renderDom();
+    } else if (e.key.toLowerCase() === 'h') {
+      const card = vocab[cardIdx % vocab.length];
+      if (card) speech.speak(card.word, { lang: 'en-IN', rate: 0.82 });
+    }
+  };
+  document.addEventListener('keydown', onFlashKey);
 
   renderDom();
   return container;
