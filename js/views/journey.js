@@ -149,6 +149,16 @@ export function renderJourney(router, params = {}) {
               </div>
             `).join('')}
           </div>
+
+          <div style="margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--color-card-border);">
+            <div style="display: flex; justify-content: space-between; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); margin-bottom: 6px;">
+              <span>Today's Speaking Goal</span>
+              <span>${stats.todayMinutes || 0} / 5.0 min</span>
+            </div>
+            <div style="height: 8px; border-radius: var(--radius-full); background: var(--color-bg-subtle); overflow: hidden;">
+              <div style="height: 100%; width: ${Math.min(100, Math.round(((stats.todayMinutes || 0) / 5) * 100))}%; background: var(--color-green); transition: width 0.3s ease;"></div>
+            </div>
+          </div>
         </div>
 
         <!-- Daily Rituals Checklist -->
@@ -339,13 +349,18 @@ export function renderJourney(router, params = {}) {
 
         <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
           <div>
-            <strong style="color: var(--color-navy);">Fresh Start</strong>
-            <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Clear local progress and return to the Welcome screen</div>
+            <strong style="color: var(--color-navy);">Backup &amp; Fresh Start</strong>
+            <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Export your progress safely (API key excluded) or reset back to Welcome</div>
           </div>
-          <button type="button" id="reset-progress-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger); border-color: #f3c4c4;">
-            ${ICONS.trash}
-            <span>${i18n.t('journey.resetData', 'Reset All Progress')}</span>
-          </button>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="export-backup-btn" class="btn btn-outline btn-sm">
+              Export Backup (JSON)
+            </button>
+            <button type="button" id="reset-progress-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger); border-color: #f3c4c4;">
+              ${ICONS.trash}
+              <span>${i18n.t('journey.resetData', 'Reset All Progress')}</span>
+            </button>
+          </div>
         </div>
       ` : ''}
     `;
@@ -501,6 +516,17 @@ export function renderJourney(router, params = {}) {
       storage.update(d => { d.settings.localApiKey = ''; });
       keySavedNotice = false;
       renderDom();
+    });
+    container.querySelector('#export-backup-btn')?.addEventListener('click', () => {
+      const snapshot = JSON.parse(JSON.stringify(storage.get()));
+      if (snapshot.settings) delete snapshot.settings.localApiKey;
+      const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `speaksmart-backup-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
     });
     container.querySelector('#reset-progress-btn')?.addEventListener('click', async () => {
       storage.resetAll();
