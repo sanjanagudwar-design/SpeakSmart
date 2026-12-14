@@ -11,7 +11,7 @@ import { storage } from '../storage.js';
 import { auth } from '../auth.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
-import { ai, isPortfolioDemoActive } from '../ai.js';
+import { ai } from '../ai.js';
 import { ICONS } from '../icons.js';
 import { escapeHtml, renderSkillRadarSvg } from '../micro-ux.js';
 
@@ -427,15 +427,14 @@ export function renderJourney(router, params = {}) {
         </div>
 
         <div class="card" style="border: 1px dashed var(--color-card-border);">
-          <h3 style="margin-bottom: 4px;">AI Connection &amp; Live Demo</h3>
+          <h3 style="margin-bottom: 4px;">AI Server &amp; Gemini API Key</h3>
           <p style="font-size: var(--text-sm); margin-bottom: var(--space-3);">
-            On Netlify or local Node with <code>.env</code>, your key stays on the server. On static hosting (like GitHub Pages), enter your own Gemini API key below (stored only in your browser) to connect live, or launch Interactive Live Demo.
+            On Netlify or local Node with <code>.env</code>, your key stays on the server. On static hosting (like GitHub Pages), enter your own Gemini API key below (stored only in your browser) to connect live.
           </p>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <input type="password" id="local-key-input" class="chat-text-input" style="flex: 1; min-width: 220px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md);" placeholder="Optional Gemini API Key" value="${escapeHtml(settings.localApiKey || '')}" />
             <button type="button" id="save-key-btn" class="btn btn-navy btn-sm">Save Key</button>
             ${settings.localApiKey ? `<button type="button" id="clear-key-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger);">Clear</button>` : ''}
-            ${!isPortfolioDemoActive() ? `<button type="button" id="settings-demo-btn" class="btn btn-amber btn-sm">Launch Live Demo</button>` : ''}
           </div>
           ${keySavedNotice ? `<div style="margin-top: 8px; font-size: var(--text-xs); color: var(--color-green-hover); font-weight: 700;">Saved in browser storage.</div>` : ''}
         </div>
@@ -568,13 +567,6 @@ export function renderJourney(router, params = {}) {
     });
 
     // Settings
-    container.querySelector('#settings-demo-btn')?.addEventListener('click', () => {
-      storage.enableDemoScope();
-      if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `${window.location.pathname}?demo=1#/home`);
-      }
-      router.navigate('home', false);
-    });
     container.querySelector('#settings-login-btn')?.addEventListener('click', () => {
       router.navigate('auth', true, { tab: 'login' });
     });

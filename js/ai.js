@@ -133,7 +133,7 @@ class AiService {
       if (localKey) {
         return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
       }
-      throw new Error('GitHub Pages hosts static files only (no server AI key). Click "Try Live Demo" for instant simulated coaching, or enter your Gemini API key in Journey > Settings.');
+      throw new Error('GitHub Pages hosts static files only (no server AI key). Open Journey > Settings to enter your own Gemini API key, or visit ?demo=1 for the interactive platform tour.');
     }
 
     const headers = {
@@ -167,13 +167,13 @@ class AiService {
         if (localKey) {
           return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
         }
-        throw new Error('This deployment has no AI backend server. Click "Try Live Demo" for instant simulated coaching, or paste your Gemini API key in Journey > Settings.');
+        throw new Error('This deployment has no AI backend server. Open Journey > Settings to add your Gemini API key, or visit ?demo=1 for the guided tour.');
       }
       let errMsg = 'AI is unavailable, try again.';
       try {
         const errJson = await response.json();
         if (errJson.code === 'MISSING_API_KEY') {
-          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify, click "Try Live Demo", or add your key in Journey > Settings.';
+          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify or add your personal key in Journey > Settings.';
         } else if (errJson.error) {
           errMsg = errJson.error;
         }

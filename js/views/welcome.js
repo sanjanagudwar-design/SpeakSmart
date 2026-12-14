@@ -4,7 +4,6 @@
 
 import { APP_CONFIG } from '../config.js';
 import { auth } from '../auth.js';
-import { storage } from '../storage.js';
 import { speech } from '../speech.js';
 import { ICONS } from '../icons.js';
 
@@ -59,9 +58,6 @@ export function renderWelcome(router) {
           <button type="button" id="wel-switch-auth-btn" class="btn btn-outline btn-lg">
             <span>Switch Account / Log In</span>
           </button>
-          <button type="button" id="wel-demo-btn" class="btn btn-outline btn-lg">
-            <span>Live Demo</span>
-          </button>
         ` : `
           <button type="button" id="wel-signup-btn" class="btn btn-primary btn-lg">
             <span>Get Started &mdash; Create Account</span>
@@ -69,9 +65,6 @@ export function renderWelcome(router) {
           </button>
           <button type="button" id="wel-login-btn" class="btn btn-amber btn-lg">
             <span>Log In</span>
-          </button>
-          <button type="button" id="wel-demo-btn" class="btn btn-outline btn-lg">
-            <span>Live Demo</span>
           </button>
         `}
       </div>
@@ -89,13 +82,6 @@ export function renderWelcome(router) {
   container.querySelector('#wel-login-btn')?.addEventListener('click', () => router.navigate('auth', true, { tab: 'login' }));
   container.querySelector('#wel-enter-home-btn')?.addEventListener('click', () => router.navigate('home'));
   container.querySelector('#wel-switch-auth-btn')?.addEventListener('click', () => router.navigate('auth', true, { tab: 'login' }));
-  container.querySelector('#wel-demo-btn')?.addEventListener('click', () => {
-    storage.enableDemoScope();
-    if (window.history?.replaceState) {
-      window.history.replaceState(null, '', `${window.location.pathname}?demo=1#/home`);
-    }
-    router.navigate('home', false);
-  });
 
   return container;
 }

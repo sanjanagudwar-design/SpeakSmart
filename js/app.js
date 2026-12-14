@@ -12,6 +12,7 @@ import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { micMeter } from './audio-meter.js';
 import { ai, isPortfolioDemoActive } from './ai.js';
+import { renderDemoTourBanner } from './demo-tour.js';
 import { escapeHtml, renderFooter } from './micro-ux.js';
 
 import { renderSplash } from './views/splash.js';
@@ -179,17 +180,7 @@ class AppRouter {
 
       <!-- Main Stage + Footer -->
       <div class="main-wrapper">
-        ${isPortfolioDemoActive() ? `
-          <div class="demo-banner" role="region" aria-label="Interactive Portfolio Demo Notice">
-            <div class="demo-banner-copy">
-              <span class="demo-banner-pill">LIVE DEMO</span>
-              <span><strong>Interactive Portfolio Demo</strong> &mdash; Explore SpeakSmart with realistic progress data and simulated coaching previews.</span>
-            </div>
-            <button type="button" id="exit-demo-btn" class="btn btn-amber btn-sm">
-              <span>Exit Demo</span>
-            </button>
-          </div>
-        ` : ''}
+        <div id="demo-tour-mount"></div>
         <main class="main-content" id="view-content-mount"></main>
       </div>
 
@@ -203,6 +194,19 @@ class AppRouter {
         `).join('')}
       </nav>
     `;
+
+    const tourMount = layout.querySelector('#demo-tour-mount');
+    if (tourMount && isPortfolioDemoActive()) {
+      tourMount.appendChild(renderDemoTourBanner(this, {
+        onExitDemo: () => {
+          storage.exitDemoScope();
+          if (window.history?.replaceState) {
+            window.history.replaceState(null, '', `${window.location.pathname}#/welcome`);
+          }
+          this.navigate('welcome', false);
+        }
+      }));
+    }
 
     const mount = layout.querySelector('#view-content-mount');
     const viewDom = this.routes[this.currentRoute](this, this.routeParams);
@@ -218,13 +222,6 @@ class AppRouter {
     layout.querySelector('#topbar-logo-btn')?.addEventListener('click', () => this.navigate('home'));
     layout.querySelector('#topbar-ai-status')?.addEventListener('click', () => {
       this.navigate('journey', true, { section: 'settings' });
-    });
-    layout.querySelector('#exit-demo-btn')?.addEventListener('click', () => {
-      storage.exitDemoScope();
-      if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `${window.location.pathname}#/welcome`);
-      }
-      this.navigate('welcome', false);
     });
 
     const accBtn = layout.querySelector('#topbar-account-btn');

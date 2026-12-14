@@ -2,12 +2,12 @@
 
 > **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
 >
-> 🔗 **Live Demo (No Login Needed):** [https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1](https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1)  
-> 🌐 **Full Onboarding View:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)  
+> 🔗 **Live Demo Tour (Interactive 6-Step Walkthrough):** [https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1](https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1)  
+> 🌐 **Full Platform (Welcome & Sign Up):** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)  
 > 📄 **Academic White Paper (Zenodo DOI):** [10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) • [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25195138.svg)](https://doi.org/10.5281/zenodo.25195138)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Try%20Now-12A06B.svg)](https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Platform%20Tour-12A06B.svg)](https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)
 [![AI: Gemini Flash](https://img.shields.io/badge/AI-Google%20Gemini%20Flash-F4B63F.svg)](#security--serverless-ai)
@@ -82,14 +82,47 @@ speaksmart/
 │   ├── SpeakSmart-Technical-Whitepaper.html  # Print-ready A4 PDF paper edition
 │   └── SpeakSmart-Technical-Whitepaper.pdf   # Publication-ready White Paper PDF
 ├── WHITEPAPER.md                # IEEE-style Academic Technical White Paper
-├── netlify/functions/gemini.js  # Secure Gemini Flash serverless endpoint
+├── netlify/functions/
+│   ├── gemini.js                # Secure Gemini Flash serverless endpoint (/api/gemini)
+│   └── tts.js                   # ElevenLabs Human Voice TTS serverless proxy (/api/tts)
 ├── css/                         # Design tokens, responsive studio layout, components, RTL
 ├── js/
 │   ├── app.js, auth.js, ai.js   # Studio router, multi-account auth, Gemini gateway
+│   ├── demo-tour.js             # Guided 6-step platform walkthrough (?demo=1)
 │   ├── config.js, storage.js    # Non-exam scenarios, per-user isolated localStorage
-│   ├── micro-ux.js, speech.js   # Visual diff, 5-axis SVG radar, WPM, Web Speech/Recorder, Footer
+│   ├── micro-ux.js, speech.js   # Visual diff, 5-axis SVG radar, ElevenLabs + Web Speech/Recorder
 │   └── views/                   # splash, welcome, auth, home, speak-room, interview, sound-lab, wordbook, journey
 └── locales/                     # Locale assets
+```
+
+---
+
+## 📄 Academic White Paper (Published on Zenodo)
+
+**Title:** *SpeakSmart: A Zero-Dependency, Privacy-First Voice Architecture for English Fluency, Minimalist Mock Interviews, and Pronunciation Analytics*  
+**Author:** **Sanjana Gudwar** (`sanjanagudwar@gmail.com`)  
+**Published DOI:** [https://doi.org/10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) (Concept DOI: `10.5281/zenodo.25195137`)
+
+- **Read Markdown Edition:** [WHITEPAPER.md](./WHITEPAPER.md)
+- **Download Official PDF:** [docs/SpeakSmart-Technical-Whitepaper.pdf](./docs/SpeakSmart-Technical-Whitepaper.pdf)
+- **Print-Ready A4 HTML:** [docs/SpeakSmart-Technical-Whitepaper.html](./docs/SpeakSmart-Technical-Whitepaper.html)
+
+**Core Contributions Covered in the Paper:**
+1. Pure English-to-English studio design removing mental translation latency across 6 dedicated workspaces.
+2. Zero-contention single-stream acoustic pipeline with 60fps mic energy metering, `Play My Voice` replay, and automatic `MediaRecorder` multimodal fallback.
+3. Minimal-speaking Mock Interview protocol (`≤ 16 words` per interviewer turn) maximizing candidate talk-time with post-call coaching analytics.
+4. Deterministic client-side diagnostics: blended phonetic clarity scoring, Longest Common Subsequence (LCS) inline grammar diffs, WPM pace classification, and SHA-256 local profile isolation.
+
+```bibtex
+@misc{gudwar2026speaksmart,
+  author       = {Gudwar, Sanjana},
+  title        = {{SpeakSmart: A Zero-Dependency, Privacy-First Voice Architecture for English Fluency, Minimalist Mock Interviews, and Pronunciation Analytics}},
+  month        = dec,
+  year         = 2026,
+  publisher    = {Zenodo},
+  doi          = {10.5281/zenodo.25195138},
+  url          = {https://doi.org/10.5281/zenodo.25195138}
+}
 ```
 
 ---

@@ -488,6 +488,14 @@ await test('ElevenLabs serverless TTS handler and SpeechEngine human voice selec
     d.settings.localElevenLabsKey = '';
     d.settings.elevenLabsVoiceId = 'EXAVITQu4vr4xnSDxMaL';
   });
+
+  // 5. Guided Demo Tour steps cover all 6 core platform workspaces
+  const { TOUR_STEPS } = await import('../js/demo-tour.js');
+  assert.equal(TOUR_STEPS.length, 6);
+  assert.deepEqual(
+    TOUR_STEPS.map(s => s.route),
+    ['home', 'speak', 'interview', 'sound-lab', 'wordbook', 'journey']
+  );
 });
 
 console.log(`\nAll ${passed} tests passed!`);

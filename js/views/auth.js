@@ -44,9 +44,6 @@ export function renderAuth(router, params = {}) {
                 ${ICONS.arrowLeft}
                 <span>Back to Welcome</span>
               </button>
-              <button type="button" id="auth-demo-btn" class="btn btn-outline btn-sm" style="border-color: var(--color-amber); color: #8f5c04; background: var(--color-amber-light);">
-                <span>Live Demo</span>
-              </button>
               <button type="button" id="auth-guest-btn" class="btn btn-ghost btn-sm">
                 <span>Try as Guest</span>
               </button>
@@ -149,13 +146,6 @@ export function renderAuth(router, params = {}) {
   function attachEvents() {
     container.querySelector('#auth-logo-home')?.addEventListener('click', () => router.navigate('welcome'));
     container.querySelector('#auth-back-intro-btn')?.addEventListener('click', () => router.navigate('welcome'));
-    container.querySelector('#auth-demo-btn')?.addEventListener('click', () => {
-      storage.enableDemoScope();
-      if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `${window.location.pathname}?demo=1#/home`);
-      }
-      router.navigate('home', false);
-    });
     container.querySelector('#auth-guest-btn')?.addEventListener('click', () => {
       storage.update(d => { d.profile.hasOnboarded = true; });
       router.navigate('home');

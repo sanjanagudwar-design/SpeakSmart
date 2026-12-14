@@ -323,7 +323,6 @@ export function renderSpeakRoom(router, params = {}) {
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
               ${lastFailedMessage && !isMicErr ? `<button type="button" id="retry-ai-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retry</button>` : ''}
-              ${!isMicErr && !isPortfolioDemoActive() ? `<button type="button" id="try-demo-from-err-btn" class="btn btn-amber btn-sm">Try Live Demo</button>` : ''}
               ${isMicErr
                 ? `<button type="button" id="dismiss-err-btn" class="btn btn-outline btn-sm">Dismiss</button>`
                 : `<button type="button" id="open-settings-btn" class="btn btn-navy btn-sm">Setup Key</button>`}
@@ -643,15 +642,6 @@ export function renderSpeakRoom(router, params = {}) {
         lastFailedMessage = null;
         requestAiReply(msg, msgObj);
       }
-    });
-
-    container.querySelector('#try-demo-from-err-btn')?.addEventListener('click', () => {
-      cleanupAudio();
-      storage.enableDemoScope();
-      if (window.history?.replaceState) {
-        window.history.replaceState(null, '', `${window.location.pathname}?demo=1#/${router.currentRoute}`);
-      }
-      router.render();
     });
 
     container.querySelector('#open-settings-btn')?.addEventListener('click', () => {
