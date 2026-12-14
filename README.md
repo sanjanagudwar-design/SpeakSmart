@@ -2,7 +2,8 @@
 
 > **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
 >
-> 🔗 **Live Preview:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)
+> 🔗 **Live Preview:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)  
+> 📄 **Academic White Paper:** [Read WHITEPAPER.md](./WHITEPAPER.md) • [Printable PDF Edition](https://sanjanagudwar-design.github.io/SpeakSmart/docs/SpeakSmart-Technical-Whitepaper.html)
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-12A06B.svg)](https://sanjanagudwar-design.github.io/SpeakSmart/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
@@ -75,6 +76,9 @@ speaksmart/
 ├── icons/                       # SpeakSmart 192x192 & 512x512 PNG icons
 ├── test/
 │   └── run-tests.mjs            # Zero-dependency automated test suite (npm test)
+├── docs/
+│   └── SpeakSmart-Technical-Whitepaper.html  # Print-ready A4 PDF paper edition
+├── WHITEPAPER.md                # IEEE-style Academic Technical White Paper
 ├── netlify/functions/gemini.js  # Secure Gemini Flash serverless endpoint
 ├── css/                         # Design tokens, responsive studio layout, components, RTL
 ├── js/

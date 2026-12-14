@@ -2,6 +2,7 @@
 
 ## [2.2.0] - 2026-12-14
 ### English-to-English Studio, Landing Overview, Footer & Divided Features
+- **Academic Technical White Paper (`WHITEPAPER.md` & `docs/SpeakSmart-Technical-Whitepaper.html`)**: Authored an IEEE-style academic technical paper under **Sanjana Gudwar** with abstract, architecture diagrams, mathematical specifications, verification metrics, and one-click print-to-PDF support.
 - **Pure English-to-English Experience**: Switched all AI prompts, explanations, pronunciation tips, doubt solver guidance, and word definitions to clear plain English without multi-language UI friction.
 - **Refreshed Studio Typography (`Outfit` + `DM Sans`)**: Replaced heavy serif headings across cards, navigation, and landing copy with clean humanist geometric typography (`Outfit` display headings + `DM Sans` body text).
 - **Guided Flow (`Welcome -> Login/Sign Up + Footer -> Studio Intro & Divided Features`)**: Added a focused welcoming screen (`#/welcome`), full enhanced footer directly on `#/auth` (`#/login`, `#/signup`), and post-login Studio Introduction + How-It-Works + Divided Features + Readiness Radar inside `#/home` across mobile and desktop viewports.
