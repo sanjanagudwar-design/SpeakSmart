@@ -11,7 +11,7 @@ import { i18n } from './i18n.js';
 import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { micMeter } from './audio-meter.js';
-import { ai } from './ai.js';
+import { ai, isPortfolioDemoActive } from './ai.js';
 import { escapeHtml, renderFooter } from './micro-ux.js';
 
 import { renderSplash } from './views/splash.js';
@@ -146,7 +146,7 @@ class AppRouter {
           <div class="topbar-controls">
             <button type="button" class="bridge-pill-btn" id="topbar-ai-status" title="AI connection status" style="border-color: ${this.aiHealth.ready ? 'var(--color-green-soft)' : '#f7dfa6'}; background: ${this.aiHealth.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)'}; color: ${this.aiHealth.ready ? 'var(--color-green-hover)' : '#8f5c04'};">
               <span style="width: 8px; height: 8px; border-radius: 50%; background: ${this.aiHealth.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span>
-              <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : 'AI Key'}</span>
+              <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : 'AI Key')}</span>
             </button>
 
             <div class="topbar-dropdown-wrap" id="topbar-account-wrap">
@@ -179,6 +179,17 @@ class AppRouter {
 
       <!-- Main Stage + Footer -->
       <div class="main-wrapper">
+        ${isPortfolioDemoActive() ? `
+          <div class="demo-banner" role="region" aria-label="Interactive Portfolio Demo Notice">
+            <div class="demo-banner-copy">
+              <span class="demo-banner-pill">LIVE DEMO</span>
+              <span><strong>Interactive Portfolio Demo</strong> &mdash; Explore SpeakSmart with realistic progress data and simulated coaching previews.</span>
+            </div>
+            <button type="button" id="exit-demo-btn" class="btn btn-amber btn-sm">
+              <span>Exit Demo</span>
+            </button>
+          </div>
+        ` : ''}
         <main class="main-content" id="view-content-mount"></main>
       </div>
 
@@ -207,6 +218,13 @@ class AppRouter {
     layout.querySelector('#topbar-logo-btn')?.addEventListener('click', () => this.navigate('home'));
     layout.querySelector('#topbar-ai-status')?.addEventListener('click', () => {
       this.navigate('journey', true, { section: 'settings' });
+    });
+    layout.querySelector('#exit-demo-btn')?.addEventListener('click', () => {
+      storage.exitDemoScope();
+      if (window.history?.replaceState) {
+        window.history.replaceState(null, '', `${window.location.pathname}#/welcome`);
+      }
+      this.navigate('welcome', false);
     });
 
     const accBtn = layout.querySelector('#topbar-account-btn');
@@ -272,6 +290,12 @@ class AppRouter {
 }
 
 async function bootstrap() {
+  const urlParams = new URLSearchParams(window.location.search || '');
+  const demoRequested = urlParams.get('demo') === '1' || isPortfolioDemoActive();
+  if (demoRequested) {
+    storage.enableDemoScope();
+  }
+
   await i18n.init();
   const savedVoice = storage.get().settings.preferredVoiceURI;
   if (savedVoice) speech.setPreferredVoiceURI(savedVoice);
@@ -284,7 +308,7 @@ async function bootstrap() {
         btn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
         btn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
         btn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
-        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${health.ready ? 'AI Ready' : 'AI Key'}</span>`;
+        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${health.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : 'AI Key')}</span>`;
       }
     }
   });
@@ -292,6 +316,8 @@ async function bootstrap() {
   const initialHash = window.location.hash.replace('#/', '').trim();
   if (initialHash && router.routes[initialHash]) {
     router.navigate(initialHash, false);
+  } else if (demoRequested) {
+    router.navigate('home', false);
   } else {
     router.navigate('splash', false);
   }

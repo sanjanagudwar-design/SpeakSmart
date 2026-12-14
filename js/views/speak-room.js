@@ -423,6 +423,7 @@ export function renderSpeakRoom(router, params = {}) {
               <span>Coach Notes (English-to-English)</span>
             </span>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              ${currentFeedback.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : ''}
               ${lastTurnWpm?.wpm ? `<span class="badge badge-navy">${lastTurnWpm.wpm} WPM &bull; ${escapeHtml(lastTurnWpm.label)}</span>` : ''}
               <span class="badge badge-green">After Your Turn</span>
             </div>
@@ -902,7 +903,7 @@ export function renderSpeakRoom(router, params = {}) {
         currentScaffolds = aiResponse.replyScaffolds;
       }
 
-      currentFeedback = aiResponse.feedback;
+      currentFeedback = aiResponse.feedback ? { ...aiResponse.feedback, isDemoSimulated: Boolean(aiResponse.isDemoSimulated) } : null;
 
       if (Array.isArray(currentFeedback?.nicelyDone)) {
         currentFeedback.nicelyDone.forEach(item => {

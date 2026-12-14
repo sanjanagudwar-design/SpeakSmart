@@ -82,6 +82,9 @@ class StorageManager {
 
   resolveInitialKey() {
     try {
+      if (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('SPEAKSMART_DEMO_ACTIVE') === '1') {
+        return 'SPEAKSMART_DEMO_V2';
+      }
       const raw = localStorage.getItem('SPEAKSMART_ACCOUNTS_V1');
       if (raw) {
         const parsed = JSON.parse(raw);
@@ -91,6 +94,106 @@ class StorageManager {
       }
     } catch (e) { /* fallback to guest key */ }
     return APP_CONFIG.storageKey;
+  }
+
+  enableDemoScope() {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.setItem('SPEAKSMART_DEMO_ACTIVE', '1');
+      }
+    } catch (e) { /* ignore sessionStorage errors */ }
+    const existingApiKey = this.data?.settings?.localApiKey || '';
+    this.key = 'SPEAKSMART_DEMO_V2';
+    const hasSeeded = Boolean(localStorage.getItem(this.key));
+    if (!hasSeeded) {
+      const days = [4, 3, 2, 1, 0].map(offset => {
+        const d = new Date();
+        d.setDate(d.getDate() - offset);
+        return d.toISOString().split('T')[0];
+      });
+      const demoState = JSON.parse(JSON.stringify(DEFAULT_STATE));
+      demoState.profile = {
+        ...demoState.profile,
+        name: 'Demo Visitor',
+        email: 'demo@speaksmart.app',
+        nativeLanguage: 'en',
+        uiInEnglish: true,
+        hasOnboarded: true,
+        level: 'Intermediate',
+        levelTestCompleted: true,
+        levelTestScore: 4
+      };
+      demoState.stats = {
+        minutesSpoken: 24.5,
+        todayMinutes: 6.2,
+        wordsLearned: 4,
+        streak: 5,
+        lastActiveDate: days[days.length - 1],
+        activeDates: days,
+        wpmHistory: [112, 118, 124, 121],
+        completedScenarios: ['daily-talk', 'interview-intro']
+      };
+      demoState.skills = {
+        fluency: 76,
+        vocabulary: 74,
+        grammar: 72,
+        pronunciation: 78,
+        confidence: 80
+      };
+      demoState.tasks = demoState.tasks.map((t, i) => i < 2 ? { ...t, current: t.target, completed: true } : t);
+      demoState.vocabulary = [
+        ...demoState.vocabulary,
+        {
+          id: 'v3',
+          word: 'Initiative',
+          meaning: 'Taking action proactively to solve a problem before being asked',
+          nativeMeaning: 'Proactive ownership',
+          example: 'Our lead appreciated that I took the initiative on the release.',
+          dateAdded: new Date().toISOString()
+        },
+        {
+          id: 'v4',
+          word: 'Elaborate',
+          meaning: 'To explain a point with clearer supporting detail',
+          nativeMeaning: 'Explain in detail',
+          example: 'Could you elaborate on how you resolved that bottleneck?',
+          dateAdded: new Date().toISOString()
+        }
+      ];
+      demoState.mistakes = [
+        {
+          id: 'm_demo_1',
+          original: 'Myself working in backend team since two years.',
+          corrected: 'I have been working on the backend team for two years.',
+          explanation: 'Start introductions with "I have been..." rather than "Myself...", and use "for" with time durations.',
+          dateAdded: new Date().toISOString()
+        },
+        {
+          id: 'm_demo_2',
+          original: 'Yesterday I did not went to the client meeting.',
+          corrected: 'Yesterday I did not attend the client meeting.',
+          explanation: 'After "did not", always use the base verb form ("go" or "attend") rather than past tense "went".',
+          dateAdded: new Date().toISOString()
+        }
+      ];
+      if (existingApiKey) demoState.settings.localApiKey = existingApiKey;
+      this.save(demoState);
+    } else {
+      this.data = this.load();
+    }
+    return this.data;
+  }
+
+  exitDemoScope() {
+    try {
+      if (typeof sessionStorage !== 'undefined') {
+        sessionStorage.removeItem('SPEAKSMART_DEMO_ACTIVE');
+      }
+    } catch (e) { /* ignore */ }
+    this.key = this.resolveInitialKey();
+    this.data = this.load();
+    this.checkStreak();
+    return this.data;
   }
 
   setAccountScope(userId = null, seedDefaults = {}) {

@@ -8,9 +8,25 @@
 import { APP_CONFIG } from './config.js';
 import { storage } from './storage.js';
 
+export function isPortfolioDemoActive() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const params = new URLSearchParams(window.location.search || '');
+    if (params.get('demo') === '1') return true;
+  } catch (e) {
+    // ignore URL parsing error
+  }
+  try {
+    return window.sessionStorage?.getItem('SPEAKSMART_DEMO_ACTIVE') === '1';
+  } catch (e) {
+    return false;
+  }
+}
+
 class AiService {
   constructor() {
     this.endpoint = APP_CONFIG.apiEndpoint;
+    this.serverReady = null;
   }
 
   async checkHealth() {
@@ -18,9 +34,11 @@ class AiService {
     try {
       const res = await fetch(this.endpoint, { method: 'GET' });
       if (!res.ok) {
+        this.serverReady = false;
         return { ready: hasLocalKey, source: hasLocalKey ? 'local' : 'none', model: null };
       }
       const data = await res.json();
+      this.serverReady = Boolean(data.hasServerKey);
       const ready = Boolean(data.hasServerKey || hasLocalKey);
       return {
         ready,
@@ -28,8 +46,23 @@ class AiService {
         model: data.model || null
       };
     } catch (e) {
+      this.serverReady = false;
       return { ready: hasLocalKey, source: hasLocalKey ? 'local' : 'none', model: null };
     }
+  }
+
+  /**
+   * Simulated demo responses are permitted ONLY when explicitly inside
+   * Portfolio Live Demo Mode (?demo=1 or Demo button) AND no live key is active.
+   * Normal mode NEVER falls back to canned replies.
+   */
+  async shouldUseDemoSimulator() {
+    if (!isPortfolioDemoActive()) return false;
+    if (Boolean(storage.get().settings.localApiKey)) return false;
+    if (this.serverReady === null) {
+      await this.checkHealth();
+    }
+    return !this.serverReady;
   }
 
   async callGemini({ contents, systemInstruction, temperature = 0.7, responseMimeType = 'application/json' }) {
@@ -89,6 +122,9 @@ class AiService {
    * Returns: { reply, feedback: { correction, pronunciationTip, betterSentence, vocabWord: { word, meaning, nativeMeaning, example } } }
    */
   async coachEnglishTurn({ userMessage, history = [], level = 'Basic' }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoCoachReply({ userMessage, history, level });
+    }
     const systemInstruction = `You are "SpeakSmart AI Coach", a warm, encouraging, 1-on-1 English speaking mentor.
 Learner level: ${level}.
 
@@ -151,6 +187,9 @@ Your response MUST be valid JSON formatted with no markdown fences, matching thi
    * while silently logging coaching insights for the end-of-session report.
    */
   async coachMinimalTurn({ userMessage, history = [], level = 'Basic', role = 'General HR Interviewer', scenarioLabel = 'Mock Job Interview' }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoMinimalTurn({ userMessage, history, role, scenarioLabel });
+    }
     const systemInstruction = `You are a realistic ${role} conducting a live English spoken session (${scenarioLabel}).
 Learner level: ${level}. Language: 100% English-to-English.
 
@@ -264,6 +303,9 @@ Return ONLY a valid JSON object matching this schema:
    * Job Interview Practice Turn
    */
   async interviewTurn({ industry, questionNumber, userMessage, history = [], nativeLanguage = 'Hindi' }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoInterviewTurn({ industry, questionNumber, userMessage });
+    }
     const systemInstruction = `You are a professional HR Interviewer at a top company in India conducting an interview for the "${industry}" sector.
 Native language for tips: ${nativeLanguage}.
 Current question index: ${questionNumber}.
@@ -302,6 +344,9 @@ Return ONLY a valid JSON object:
    * Final Interview Performance Report
    */
   async generateInterviewReport({ industry, transcript, nativeLanguage = 'Hindi' }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoInterviewReport({ industry, transcript });
+    }
     const systemInstruction = `You are an expert HR evaluation panelist in India.
 Analyze the following mock interview transcript for the "${industry}" industry.
 Candidate's native language: ${nativeLanguage}.
@@ -333,6 +378,9 @@ Return ONLY valid JSON:
    * Pronunciation Feedback & Tips
    */
   async evaluatePronunciation({ targetSentence, userTranscript, phoneticScore }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoPronunciationFeedback({ targetSentence, userTranscript, phoneticScore });
+    }
     const systemInstruction = `You are an encouraging English speech and pronunciation coach.
 Target sentence: "${targetSentence}"
 Spoken transcript captured: "${userTranscript}"
@@ -361,6 +409,9 @@ Return ONLY valid JSON:
    * Doubt Solver (English-to-English Grammar, Usage & Vocabulary)
    */
   async solveDoubt({ question }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoDoubtAnswer({ question });
+    }
     const systemInstruction = `You are "SpeakSmart Doubt Solver", a practical English speaking & grammar coach.
 Explain the learner's grammar, word-choice, or workplace phrasing question in simple, crystal-clear English (100% English-to-English) with practical everyday examples.
 
@@ -388,6 +439,9 @@ Return ONLY valid JSON:
    * Instant Word Lookup for Tap-Any-Word Popover
    */
   async lookupWord({ word }) {
+    if (await this.shouldUseDemoSimulator()) {
+      return this.buildDemoWordLookup({ word });
+    }
     const systemInstruction = `Define the English word "${word}" concisely for an English learner using simple English only.
 Return ONLY valid JSON:
 {
@@ -445,6 +499,201 @@ Return ONLY valid JSON:
     });
 
     return (transcript || '').trim();
+  }
+
+  stripDemoContextPrefix(text = '') {
+    return String(text || '').replace(/^(?:\[Scenario:[^\]]*\]\s*)+/i, '').trim();
+  }
+
+  buildDemoCoachReply({ userMessage = '', history = [], level = 'Basic' }) {
+    const clean = this.stripDemoContextPrefix(userMessage);
+    const lower = clean.toLowerCase();
+    const turnCount = history.filter(m => m.sender === 'user').length;
+
+    let reply = "That's a very clear point! How did you decide on that approach, and what stood out most to you?";
+    let correction = "Good sentence structure! Keep verbs in consistent tense throughout the thought.";
+    let betterSentence = clean.length > 10
+      ? `Overall, ${clean.charAt(0).toLowerCase() + clean.slice(1).replace(/[.!?]*$/, '')}, which helped us deliver smoothly.`
+      : 'Overall, I handled the situation calmly and focused on clear communication.';
+    let vocabWord = {
+      word: 'Articulate',
+      meaning: 'To express ideas clearly and fluently in speech.',
+      nativeMeaning: 'Clear expression',
+      example: 'She was able to articulate her solution during the stand-up call.'
+    };
+
+    if (/(interview|job|role|project|team|work|manager|office|client)/.test(lower)) {
+      reply = "Strong real-world example! What measurable result or feedback did your team get after that?";
+      vocabWord = {
+        word: 'Ownership',
+        meaning: 'Taking responsibility for finishing a task from start to finish.',
+        nativeMeaning: 'Accountability',
+        example: 'I took complete ownership of testing the release before launch.'
+      };
+    } else if (/(did not|didn't went|more better|revert back|discuss about|cope up)/.test(lower)) {
+      reply = "I understood your point right away! Let's sharpen one small phrase and keep going—what happened next?";
+      correction = 'Avoid common Indian-English slips like "discuss about" (use "discuss"), "more better" (use "much better"), or "did not went" (use "did not go").';
+      vocabWord = {
+        word: 'Concise',
+        meaning: 'Giving plenty of information clearly in just a few words.',
+        nativeMeaning: 'Brief and clear',
+        example: 'A concise status update keeps team meetings fast and productive.'
+      };
+    } else if (turnCount >= 1) {
+      reply = "Nice pacing! Try adding one concrete example or detail to make your explanation even more vivid.";
+      vocabWord = {
+        word: 'Momentum',
+        meaning: 'Steady forward progress that makes continuing easier.',
+        nativeMeaning: 'Steady progress',
+        example: 'Short daily practice builds real speaking momentum in two weeks.'
+      };
+    }
+
+    return {
+      isDemoSimulated: true,
+      reply,
+      replyScaffolds: [
+        { english: 'The biggest takeaway was...', nativeHint: 'Highlight main result' },
+        { english: 'For instance, last week I...', nativeHint: 'Add a quick example' }
+      ],
+      feedback: {
+        nicelyDone: [
+          `Natural ${level.toLowerCase()} sentence flow and clear intent.`,
+          'Direct phrasing that stays easy for listeners to follow.'
+        ],
+        grammarScore: 81,
+        correction,
+        pronunciationTip: 'Keep your final consonant sounds crisp (like -t, -d, and -s) and pause slightly after transition words.',
+        betterSentence,
+        vocabWord
+      }
+    };
+  }
+
+  buildDemoMinimalTurn({ userMessage = '', history = [], role = 'General HR Interviewer', scenarioLabel = 'Mock Job Interview' }) {
+    const clean = this.stripDemoContextPrefix(userMessage);
+    const turnCount = history.filter(m => m.sender === 'user').length;
+    const isTechnical = /tech|engineer|developer|it/i.test(`${role} ${scenarioLabel}`);
+    const questions = isTechnical
+      ? [
+          'Got it. What was the hardest technical bottleneck you solved on that project?',
+          'Okay. How did you test edge cases before shipping your changes?',
+          'Understood. What would you redesign differently if you started that module today?'
+        ]
+      : [
+          'Got it. Can you share one specific challenge you solved in that situation?',
+          'Okay. How did you handle conflicting priorities or tight deadlines there?',
+          'Understood. What outcome are you proudest of from that experience?'
+        ];
+
+    const reply = questions[turnCount % questions.length];
+    const polishedSentence = clean.length > 8
+      ? `In that project, ${clean.charAt(0).toLowerCase() + clean.slice(1).replace(/[.!?]*$/, '')} to achieve measurable impact.`
+      : 'In my previous project, I streamlined our validation checks to reduce turnaround time.';
+    return {
+      isDemoSimulated: true,
+      reply,
+      replyScaffolds: [
+        { english: 'In that situation, I...', nativeHint: 'Set brief context' },
+        { english: 'As a result, we...', nativeHint: 'Share measurable impact' }
+      ],
+      feedback: {
+        nicelyDone: [
+          'Stayed concise and directly addressed the interviewer prompt.'
+        ],
+        grammarScore: 79,
+        correction: 'Prefer active verbs like "I led" or "I resolved" instead of "I was doing".',
+        pronunciationTip: 'Slow down slightly on key numbers or outcomes so the interviewer catches them clearly.',
+        betterSentence: polishedSentence,
+        vocabWord: {
+          word: 'Streamline',
+          meaning: 'To make a process simpler, faster, and more efficient.',
+          nativeMeaning: 'Simplify workflow',
+          example: 'We streamlined our onboarding checklist from ten steps to four.'
+        }
+      }
+    };
+  }
+
+  buildDemoInterviewTurn({ industry = 'IT', questionNumber = 1, userMessage = '' }) {
+    const isFinished = questionNumber >= 4;
+    return {
+      isDemoSimulated: true,
+      acknowledgment: `Thank you — that gives a clear picture of your approach in ${industry}.`,
+      tip: 'Structure your answer using Situation, Task, Action, and Result (STAR) and finish with one concrete outcome.',
+      nextQuestion: isFinished
+        ? null
+        : 'What is one problem you identified early and fixed before it affected the customer or team?',
+      isFinished
+    };
+  }
+
+  buildDemoInterviewReport({ industry = 'IT', transcript = [] }) {
+    const userTurns = Array.isArray(transcript) ? transcript.length : 1;
+    return {
+      isDemoSimulated: true,
+      readinessScore: Math.min(89, 76 + userTurns * 2),
+      strengths: [
+        `Clear spoken intent tailored to ${industry} workplace expectations`,
+        'Consistent composure across follow-up prompts',
+        'Focused answers without excessive hesitation'
+      ],
+      fixes: [
+        'Anchor every story with a 1-sentence measurable result at the end',
+        'Replace filler openings like "actually" or "basically" with direct verbs',
+        'Slow down slightly on stressed syllables for crisp microphone clarity'
+      ],
+      verdict: `Portfolio Demo Preview: Solid conversational readiness (${userTurns} turns analyzed). In live mode with Gemini configured, feedback adapts to every word of your transcript.`
+    };
+  }
+
+  buildDemoPronunciationFeedback({ targetSentence = '', userTranscript = '', phoneticScore = 78 }) {
+    const words = String(targetSentence || '').split(/\s+/).filter(w => w.length > 4).slice(0, 2);
+    return {
+      isDemoSimulated: true,
+      estimatedScore: Number.isFinite(Number(phoneticScore)) ? Number(phoneticScore) : 78,
+      feedback: userTranscript
+        ? `Estimated demo evaluation: solid overall pacing across "${userTranscript}".`
+        : 'Estimated demo evaluation: crisp cadence across core stressed words.',
+      tips: 'Keep "v" vs "w" distinct (gently touch lower lip to upper teeth for "v", round lips for "w") and stress content words slightly longer than filler words.',
+      problemWords: words.length ? words : ['Clarity', 'Rhythm']
+    };
+  }
+
+  buildDemoDoubtAnswer({ question = '' }) {
+    const q = String(question || '').toLowerCase();
+    if (q.includes('did') || q.includes('went')) {
+      return {
+        isDemoSimulated: true,
+        directAnswer: 'After "did" or "didn\'t", always use the base (first) form of the verb — so say "didn\'t go", never "didn\'t went".',
+        englishExamples: [
+          { sentence: "I didn't go to the client meeting yesterday.", meaning: 'Correct: "did" already carries past tense.' },
+          { sentence: 'Did you send the updated report this morning?', meaning: 'Use base verb "send", not "sent".' }
+        ],
+        commonMistake: 'Using two past-tense markers together ("didn\'t went" or "did completed").',
+        proTip: 'Rule of thumb: once "did" enters the sentence, let the main verb relax into its base form.'
+      };
+    }
+    return {
+      isDemoSimulated: true,
+      directAnswer: 'Keep workplace English direct, polite, and specific: replace vague fillers with one clear action verb and timeframe.',
+      englishExamples: [
+        { sentence: 'Could you share an update on the deployment by 4 PM?', meaning: 'Polite, specific follow-up for work chats or calls.' },
+        { sentence: 'Let us discuss the project timeline during our stand-up.', meaning: 'Notice "discuss" takes the object directly without "about".' }
+      ],
+      commonMistake: 'Adding extra prepositions ("discuss about", "revert back") or double comparatives ("more better").',
+      proTip: 'Say your sentence aloud once — if a shorter 1-word verb works cleanly, choose the shorter version.'
+    };
+  }
+
+  buildDemoWordLookup({ word = 'articulate' }) {
+    return {
+      isDemoSimulated: true,
+      word,
+      meaning: `Demo definition: practical workplace vocabulary word meaning clear, confident use of "${word}".`,
+      nativeMeaning: 'Clear expression',
+      example: `Using "${word}" naturally elevates everyday professional conversations.`
+    };
   }
 
   cleanAndParseJson(text) {

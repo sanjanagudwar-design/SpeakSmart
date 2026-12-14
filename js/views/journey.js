@@ -261,7 +261,10 @@ export function renderJourney(router, params = {}) {
 
         ${doubtHistory.map(item => `
           <div class="card" style="border-inline-start: 4px solid var(--color-green);">
-            <div style="font-weight: 700; color: var(--color-navy); margin-bottom: 8px;">"${escapeHtml(item.q)}"</div>
+            <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
+              <div style="font-weight: 700; color: var(--color-navy);">"${escapeHtml(item.q)}"</div>
+              ${item.a?.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : ''}
+            </div>
             <p style="color: var(--color-navy); margin-bottom: var(--space-3);">${escapeHtml(item.a.directAnswer)}</p>
             ${(item.a.englishExamples || []).map(ex => `
               <div style="display: flex; justify-content: space-between; align-items: center; background: var(--color-bg); padding: 8px 12px; border-radius: var(--radius-sm); margin-bottom: 6px;">

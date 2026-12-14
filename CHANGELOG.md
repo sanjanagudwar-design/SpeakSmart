@@ -1,5 +1,11 @@
 # SpeakSmart — Changelog & Milestone Updates
 
+## [2.3.0] - 2026-12-14
+### Portfolio & Resume Live Demo Mode (`?demo=1`)
+- **Zero-Friction Live Demo Entry (`?demo=1`)**: Added instant **Interactive Portfolio Demo** support (`https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1`) plus **Live Demo** buttons on both Welcome (`#/welcome`) and Auth (`#/auth`) screens so reviewers and recruiters can explore SpeakSmart with zero sign-up or API key setup.
+- **Isolated Seeded Demo Profile (`SPEAKSMART_DEMO_V2`)**: Loads realistic streak, spoken minutes, 5-skill radar mastery scores, Wordbook cards, Phrasing Upgrades, and completed tracks without modifying any regular learner's `localStorage` data, with a clean **`Exit Demo`** banner.
+- **Explicitly Labeled Demo Coaching Previews**: When `/api/gemini` has no key configured inside active demo mode, coaching turns, minimal mock interviews, pronunciation tips, and Doubt Solver return realistic, clearly labeled **Demo Preview** responses (`isDemoSimulated: true`), while normal mode keeps strict error reporting untouched.
+
 ## [2.2.0] - 2026-12-14
 ### English-to-English Studio, Landing Overview, Footer & Divided Features
 - **Academic Technical White Paper (`WHITEPAPER.md` & `docs/SpeakSmart-Technical-Whitepaper.html`)**: Authored an IEEE-style academic technical paper under **Sanjana Gudwar** with abstract, architecture diagrams, mathematical specifications, verification metrics, and one-click print-to-PDF support.

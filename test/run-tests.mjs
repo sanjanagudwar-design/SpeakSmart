@@ -275,4 +275,62 @@ await test('ai.coachMinimalTurn requests brief 1-sentence interview prompt and p
   }
 });
 
+await test('Portfolio Demo scope isolates data and enables labeled demo previews only when ?demo=1/session is active', async () => {
+  const { storage } = await import('../js/storage.js');
+  const { ai, isPortfolioDemoActive } = await import('../js/ai.js');
+
+  const sessionMap = new Map();
+  const prevWindow = globalThis.window;
+  const prevSessionStorage = globalThis.sessionStorage;
+  const origFetch = globalThis.fetch;
+
+  const mockSessionStorage = {
+    getItem: k => (sessionMap.has(k) ? sessionMap.get(k) : null),
+    setItem: (k, v) => sessionMap.set(k, String(v)),
+    removeItem: k => sessionMap.delete(k)
+  };
+  globalThis.sessionStorage = mockSessionStorage;
+  globalThis.window = {
+    location: { search: '' },
+    sessionStorage: mockSessionStorage
+  };
+  globalThis.fetch = async () => ({
+    ok: false,
+    status: 401,
+    async json() {
+      return { code: 'MISSING_API_KEY', error: 'Missing key' };
+    }
+  });
+
+  try {
+    // 1. Seed a real guest word before entering demo
+    storage.addVocabularyWord({ word: 'Persevere', meaning: 'Keep trying steadily.', example: 'We persevere daily.' });
+    assert.equal(isPortfolioDemoActive(), false);
+
+    // Normal mode must NEVER silently return simulated replies
+    ai.serverReady = false;
+    await assert.rejects(() => ai.coachEnglishTurn({ userMessage: 'Hello coach' }));
+
+    // 2. Activate Portfolio Demo via session/query
+    storage.enableDemoScope();
+    assert.equal(isPortfolioDemoActive(), true);
+    assert.equal(storage.get().profile.name, 'Demo Visitor');
+    assert.ok(storage.get().stats.streak >= 5);
+
+    const demoReply = await ai.coachEnglishTurn({ userMessage: 'I prepared my project demo for recruiters.' });
+    assert.equal(demoReply.isDemoSimulated, true);
+    assert.ok(demoReply.reply && demoReply.feedback?.vocabWord?.word);
+
+    // 3. Exit Demo cleanly restores prior normal storage without overwriting it
+    storage.exitDemoScope();
+    assert.equal(isPortfolioDemoActive(), false);
+    assert.ok(storage.get().vocabulary.some(v => v.word === 'Persevere'));
+  } finally {
+    globalThis.window = prevWindow;
+    globalThis.sessionStorage = prevSessionStorage;
+    globalThis.fetch = origFetch;
+    ai.serverReady = null;
+  }
+});
+
 console.log(`\nAll ${passed} tests passed!`);
