@@ -18,17 +18,72 @@ export function renderWordbook() {
   let searchQuery = '';
   let cardIdx = 0;
   let isFlipped = false;
+  let customWordNotice = '';
+
+  function filterVocabulary(vocab) {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return vocab;
+    return vocab.filter(v =>
+      v.word.toLowerCase().includes(q) ||
+      (v.meaning || '').toLowerCase().includes(q) ||
+      (v.nativeMeaning || '').toLowerCase().includes(q) ||
+      (v.example || '').toLowerCase().includes(q)
+    );
+  }
+
+  function renderVaultGridHtml(filteredVocab) {
+    if (filteredVocab.length === 0) {
+      return `<p style="text-align: center; padding: var(--space-6); margin: 0;">No matching words found yet.</p>`;
+    }
+    return `
+      <div class="vocab-grid">
+        ${filteredVocab.map(v => `
+          <div class="vocab-card">
+            <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px;">
+              <div class="vocab-word">${escapeHtml(v.word)}</div>
+              <div style="display: flex; gap: 4px;">
+                <button type="button" class="chat-audio-btn wb-hear-btn" data-text="${encodeURIComponent(v.word)}" title="Listen">
+                  ${ICONS.speaker}
+                </button>
+                <button type="button" class="chat-audio-btn wb-del-btn" data-id="${escapeHtml(v.id)}" title="Remove" style="color: var(--color-text-light);">
+                  ${ICONS.trash}
+                </button>
+              </div>
+            </div>
+            <div style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: 8px;">
+              ${escapeHtml(v.meaning)}
+            </div>
+            <div class="vocab-native">${escapeHtml(v.nativeMeaning || '')}</div>
+            ${v.example ? `
+              <div style="font-size: var(--text-xs); color: var(--color-navy); margin-top: 8px; font-style: italic;">
+                "${escapeHtml(v.example)}"
+              </div>
+            ` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  function bindVaultCardActions() {
+    container.querySelectorAll('#wb-vault-results .wb-hear-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        speech.speak(decodeURIComponent(btn.dataset.text), { lang: 'en-IN', rate: 0.88 });
+      });
+    });
+    container.querySelectorAll('#wb-vault-results .wb-del-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        storage.removeVocabularyWord(btn.dataset.id);
+        renderDom();
+      });
+    });
+  }
 
   function renderDom() {
     const data = storage.get();
     const vocab = data.vocabulary || [];
     const mistakes = data.mistakes || [];
-
-    const filteredVocab = vocab.filter(v =>
-      v.word.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (v.meaning || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (v.nativeMeaning || '').toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const filteredVocab = filterVocabulary(vocab);
 
     const safeCardIdx = vocab.length ? (cardIdx % vocab.length) : 0;
     const activeCard = vocab[safeCardIdx];
@@ -109,6 +164,31 @@ export function renderWordbook() {
 
       ${activeTab === 'deck' ? `
         <div class="card">
+          <h3 style="margin-bottom: 4px;">+ Add Your Own Word</h3>
+          <p style="font-size: var(--text-xs); margin-bottom: var(--space-3);">
+            Save any English word you hear in meetings, calls, or daily reading straight into your flashcard deck.
+          </p>
+          <form id="wb-custom-form" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(175px, 1fr)); gap: 8px; align-items: end;">
+            <div>
+              <label for="wb-add-word" class="auth-label">Word</label>
+              <input type="text" id="wb-add-word" class="auth-input" style="min-height: 40px; padding: 8px 10px;" placeholder="e.g. Clarify" required />
+            </div>
+            <div>
+              <label for="wb-add-meaning" class="auth-label">Plain English Meaning</label>
+              <input type="text" id="wb-add-meaning" class="auth-input" style="min-height: 40px; padding: 8px 10px;" placeholder="e.g. Make something easier to understand" required />
+            </div>
+            <div>
+              <label for="wb-add-example" class="auth-label">Example Sentence (Optional)</label>
+              <input type="text" id="wb-add-example" class="auth-input" style="min-height: 40px; padding: 8px 10px;" placeholder="e.g. Could you clarify the deadline?" />
+            </div>
+            <div>
+              <button type="submit" id="wb-add-custom-btn" class="btn btn-primary btn-sm" style="width: 100%; min-height: 40px;">+ Save Word</button>
+            </div>
+          </form>
+          ${customWordNotice ? `<div id="wb-custom-notice" style="margin-top: 8px; font-size: var(--text-xs); font-weight: 700; color: var(--color-green-hover);">${escapeHtml(customWordNotice)}</div>` : ''}
+        </div>
+
+        <div class="card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3); margin-bottom: var(--space-4);">
             <h3 style="margin: 0;">${i18n.t('wordbook.savedTitle', 'Saved Vocabulary')}</h3>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
@@ -117,50 +197,23 @@ export function renderWordbook() {
                 id="wb-search-input"
                 class="chat-text-input"
                 style="max-width: 240px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-2) var(--space-3); border-radius: var(--radius-md);"
-                placeholder="Search English or native meaning..."
+                placeholder="Search words or meanings..."
                 value="${escapeHtml(searchQuery)}"
               />
               ${vocab.length ? `<button type="button" id="wb-export-csv-btn" class="btn btn-outline btn-sm">Export CSV</button>` : ''}
             </div>
           </div>
 
-          ${filteredVocab.length === 0 ? `
-            <p style="text-align: center; padding: var(--space-6); margin: 0;">No matching words found yet.</p>
-          ` : `
-            <div class="vocab-grid">
-              ${filteredVocab.map(v => `
-                <div class="vocab-card">
-                  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 4px;">
-                    <div class="vocab-word">${escapeHtml(v.word)}</div>
-                    <div style="display: flex; gap: 4px;">
-                      <button type="button" class="chat-audio-btn wb-hear-btn" data-text="${encodeURIComponent(v.word)}" title="Listen">
-                        ${ICONS.speaker}
-                      </button>
-                      <button type="button" class="chat-audio-btn wb-del-btn" data-id="${escapeHtml(v.id)}" title="Remove" style="color: var(--color-text-light);">
-                        ${ICONS.trash}
-                      </button>
-                    </div>
-                  </div>
-                  <div style="font-size: var(--text-sm); color: var(--color-text-muted); margin-bottom: 8px;">
-                    ${escapeHtml(v.meaning)}
-                  </div>
-                  <div class="vocab-native">${escapeHtml(v.nativeMeaning || '')}</div>
-                  ${v.example ? `
-                    <div style="font-size: var(--text-xs); color: var(--color-navy); margin-top: 8px; font-style: italic;">
-                      "${escapeHtml(v.example)}"
-                    </div>
-                  ` : ''}
-                </div>
-              `).join('')}
-            </div>
-          `}
+          <div id="wb-vault-results">
+            ${renderVaultGridHtml(filteredVocab)}
+          </div>
         </div>
 
         <!-- Curated Power Words Bank -->
         <div class="card">
           <h3 style="margin-bottom: 6px;">${i18n.t('wordbook.powerWordsTitle', 'Everyday Power Words')}</h3>
           <p style="font-size: var(--text-sm); margin-bottom: var(--space-4);">
-            High-impact words used in Indian workplaces &amp; daily conversations. Tap to hear or add to your deck.
+            High-impact words for everyday speaking &amp; workplace confidence. Tap to hear or add to your deck.
           </p>
           <div class="vocab-grid">
             ${APP_CONFIG.wordsOfTheDay.map(pw => {
@@ -263,13 +316,28 @@ export function renderWordbook() {
       renderDom();
     });
 
+    container.querySelector('#wb-custom-form')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const word = container.querySelector('#wb-add-word')?.value.trim();
+      const meaning = container.querySelector('#wb-add-meaning')?.value.trim();
+      const example = container.querySelector('#wb-add-example')?.value.trim();
+      if (!word || !meaning) return;
+      const added = storage.addVocabularyWord({
+        word,
+        meaning,
+        nativeMeaning: 'Custom word',
+        example
+      });
+      customWordNotice = added ? `"${word}" saved to your Vault.` : `"${word}" is already in your Vault.`;
+      renderDom();
+    });
+
     container.querySelector('#wb-search-input')?.addEventListener('input', (e) => {
       searchQuery = e.target.value;
-      renderDom();
-      const el = container.querySelector('#wb-search-input');
-      if (el) {
-        el.focus();
-        el.setSelectionRange(searchQuery.length, searchQuery.length);
+      const resultsEl = container.querySelector('#wb-vault-results');
+      if (resultsEl) {
+        resultsEl.innerHTML = renderVaultGridHtml(filterVocabulary(storage.get().vocabulary || []));
+        bindVaultCardActions();
       }
     });
 

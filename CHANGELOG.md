@@ -5,6 +5,7 @@
 - **Pure English-to-English Experience**: Switched all AI prompts, explanations, pronunciation tips, doubt solver guidance, and word definitions to clear plain English without multi-language UI friction.
 - **Refreshed Studio Typography (`Outfit` + `DM Sans`)**: Replaced heavy serif headings across cards, navigation, and landing copy with clean humanist geometric typography (`Outfit` display headings + `DM Sans` body text).
 - **Guided Flow (`Welcome -> Login/Sign Up + Footer -> Studio Intro & Divided Features`)**: Added a focused welcoming screen (`#/welcome`), full enhanced footer directly on `#/auth` (`#/login`, `#/signup`), and post-login Studio Introduction + How-It-Works + Divided Features + Readiness Radar inside `#/home` across mobile and desktop viewports.
+- **QA Reliability & Wordbook Fixes**: Preserved router `routeParams` across hash updates (fixing deep links like `Setup Key` -> `Settings`, `Doubt Solver`, `Level Check`, and Interview Tracks), added a `+ Add Your Own Word` custom form & flicker-free search to Wordbook, and bumped PWA service worker cache (`speaksmart-v2-shell-3`).
 - **Divided Inside App Architecture**: Organized signed-in workspaces cleanly into **Home (`#/home` — Hub + 5-Skill Readiness Radar)**, **Speak AI (`#/speak`)**, **Mock Interview (`#/interview` — dedicated minimal-speaking Live Interview AI)**, **Sound Lab (`#/sound-lab`)**, **Wordbook (`#/wordbook`)**, and **Journey (`#/journey`)**.
 
 ## [2.1.0] - 2026-12-14

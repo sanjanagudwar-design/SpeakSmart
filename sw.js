@@ -4,7 +4,7 @@
  * Never caches or fakes /api/gemini requests.
  */
 
-const CACHE_NAME = 'speaksmart-v2-shell-2';
+const CACHE_NAME = 'speaksmart-v2-shell-3';
 const SHELL_ASSETS = [
   '/',
   '/index.html',

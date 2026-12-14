@@ -31,6 +31,7 @@ class AppRouter {
     this.aiHealth = { ready: false, source: 'checking' };
     this._outsideClickHandler = null;
     this._escapeKeyHandler = null;
+    this._ignoreNextHash = null;
     this.appRoot = document.getElementById('app');
     this.routes = {
       'splash': renderSplash,
@@ -47,7 +48,13 @@ class AppRouter {
     };
 
     window.addEventListener('hashchange', () => {
-      const hashRoute = window.location.hash.replace('#/', '').trim();
+      const rawHash = window.location.hash;
+      if (this._ignoreNextHash && rawHash === this._ignoreNextHash) {
+        this._ignoreNextHash = null;
+        return;
+      }
+      this._ignoreNextHash = null;
+      const hashRoute = rawHash.replace('#/', '').trim();
       if (hashRoute && this.routes[hashRoute]) {
         this.navigate(hashRoute, false);
       }
@@ -69,7 +76,11 @@ class AppRouter {
     this.currentRoute = route;
     this.routeParams = params || {};
     if (updateHash) {
-      window.location.hash = `#/${route}`;
+      const targetHash = `#/${route}`;
+      if (window.location.hash !== targetHash) {
+        this._ignoreNextHash = targetHash;
+        window.location.hash = targetHash;
+      }
     }
     this.render();
     window.scrollTo(0, 0);
@@ -187,7 +198,7 @@ class AppRouter {
     mount.appendChild(viewDom);
     layout.querySelector('.main-wrapper').appendChild(renderFooter(this, { isAuthenticated: !!currentUser }));
 
-    layout.querySelectorAll('[data-route]').forEach(el => {
+    layout.querySelectorAll('.top-nav-pill[data-route], .nav-bottom-item[data-route]').forEach(el => {
       el.addEventListener('click', () => {
         this.navigate(el.dataset.route);
       });
