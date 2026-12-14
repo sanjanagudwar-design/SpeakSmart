@@ -13,7 +13,7 @@ import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
-import { ai } from '../ai.js';
+import { ai, isPortfolioDemoActive } from '../ai.js';
 import { ICONS } from '../icons.js';
 import { micMeter } from '../audio-meter.js';
 import {
@@ -317,8 +317,9 @@ export function renderSpeakRoom(router, params = {}) {
                 <div style="font-size: var(--text-xs); margin-top: 2px;">${escapeHtml(lastError)}</div>
               </div>
             </div>
-            <div style="display: flex; gap: 6px; flex-shrink: 0;">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
               ${lastFailedMessage && !isMicErr ? `<button type="button" id="retry-ai-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retry</button>` : ''}
+              ${!isMicErr && !isPortfolioDemoActive() ? `<button type="button" id="try-demo-from-err-btn" class="btn btn-amber btn-sm">Try Live Demo</button>` : ''}
               ${isMicErr
                 ? `<button type="button" id="dismiss-err-btn" class="btn btn-outline btn-sm">Dismiss</button>`
                 : `<button type="button" id="open-settings-btn" class="btn btn-navy btn-sm">Setup Key</button>`}
@@ -633,6 +634,15 @@ export function renderSpeakRoom(router, params = {}) {
         lastFailedMessage = null;
         requestAiReply(msg, msgObj);
       }
+    });
+
+    container.querySelector('#try-demo-from-err-btn')?.addEventListener('click', () => {
+      cleanupAudio();
+      storage.enableDemoScope();
+      if (window.history?.replaceState) {
+        window.history.replaceState(null, '', `${window.location.pathname}?demo=1#/${router.currentRoute}`);
+      }
+      router.render();
     });
 
     container.querySelector('#open-settings-btn')?.addEventListener('click', () => {

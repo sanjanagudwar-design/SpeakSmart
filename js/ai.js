@@ -23,6 +23,17 @@ export function isPortfolioDemoActive() {
   }
 }
 
+function isStaticHosting() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const host = window.location?.hostname || '';
+    const proto = window.location?.protocol || '';
+    return host.endsWith('.github.io') || proto === 'file:';
+  } catch (e) {
+    return false;
+  }
+}
+
 class AiService {
   constructor() {
     this.endpoint = APP_CONFIG.apiEndpoint;
@@ -31,6 +42,15 @@ class AiService {
 
   async checkHealth() {
     const hasLocalKey = Boolean(storage.get().settings.localApiKey);
+    if (isStaticHosting()) {
+      this.serverReady = false;
+      return {
+        ready: hasLocalKey,
+        source: hasLocalKey ? 'local' : 'none',
+        model: 'gemini-2.5-flash',
+        staticHost: true
+      };
+    }
     try {
       const res = await fetch(this.endpoint, { method: 'GET' });
       if (!res.ok) {
@@ -65,22 +85,63 @@ class AiService {
     return !this.serverReady;
   }
 
-  async callGemini({ contents, systemInstruction, temperature = 0.7, responseMimeType = 'application/json' }) {
-    const localKey = storage.get().settings.localApiKey;
-    const headers = {
-      'Content-Type': 'application/json'
-    };
-
-    if (localKey) {
-      headers['x-gemini-api-key'] = localKey;
+  async callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig }) {
+    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-goog-api-key': localKey
+        },
+        body: JSON.stringify({
+          contents,
+          systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
+          generationConfig
+        })
+      });
+    } catch (networkErr) {
+      throw new Error('Could not reach Gemini AI from browser. Check your internet connection.');
     }
 
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const apiMsg = data?.error?.message || `Gemini API returned ${res.status}.`;
+      throw new Error(apiMsg);
+    }
+
+    const parts = data?.candidates?.[0]?.content?.parts || [];
+    const text = parts.map(p => p.text || '').join('');
+    if (!text) {
+      throw new Error('Gemini returned an empty response. Try speaking again.');
+    }
+    return text;
+  }
+
+  async callGemini({ contents, systemInstruction, temperature = 0.7, responseMimeType = 'application/json' }) {
+    const localKey = storage.get().settings.localApiKey;
     const generationConfig = {
       temperature,
       maxOutputTokens: 2048
     };
     if (responseMimeType) {
       generationConfig.responseMimeType = responseMimeType;
+    }
+
+    if (isStaticHosting()) {
+      if (localKey) {
+        return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
+      }
+      throw new Error('GitHub Pages hosts static files only (no server AI key). Click "Try Live Demo" for instant simulated coaching, or enter your Gemini API key in Journey > Settings.');
+    }
+
+    const headers = {
+      'Content-Type': 'application/json'
+    };
+
+    if (localKey) {
+      headers['x-gemini-api-key'] = localKey;
     }
 
     let response;
@@ -95,15 +156,24 @@ class AiService {
         })
       });
     } catch (networkErr) {
+      if (localKey) {
+        return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
+      }
       throw new Error('AI service network connection failed. Please check your internet connection.');
     }
 
     if (!response.ok) {
+      if ((response.status === 404 || response.status === 405)) {
+        if (localKey) {
+          return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
+        }
+        throw new Error('This deployment has no AI backend server. Click "Try Live Demo" for instant simulated coaching, or paste your Gemini API key in Journey > Settings.');
+      }
       let errMsg = 'AI is unavailable, try again.';
       try {
         const errJson = await response.json();
         if (errJson.code === 'MISSING_API_KEY') {
-          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify or a temporary key in Journey > Settings.';
+          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify, click "Try Live Demo", or add your key in Journey > Settings.';
         } else if (errJson.error) {
           errMsg = errJson.error;
         }
@@ -464,6 +534,9 @@ Return ONLY valid JSON:
    * Transcribes recorded mic audio via Gemini multimodal input (fallback when Web Speech API is unavailable).
    */
   async transcribeAudio(audioBlob, mimeType = 'audio/webm', languageHint = 'English (India)') {
+    if (await this.shouldUseDemoSimulator()) {
+      return 'I am practicing my spoken English project update in this interactive demo.';
+    }
     const base64Audio = await new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onloadend = () => {

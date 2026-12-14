@@ -333,4 +333,89 @@ await test('Portfolio Demo scope isolates data and enables labeled demo previews
   }
 });
 
+await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user localApiKey to Gemini REST, and supports demo transcribeAudio', async () => {
+  const { storage } = await import('../js/storage.js');
+  const { ai } = await import('../js/ai.js');
+
+  const sessionMap = new Map();
+  const prevWindow = globalThis.window;
+  const prevSessionStorage = globalThis.sessionStorage;
+  const origFetch = globalThis.fetch;
+
+  const mockSessionStorage = {
+    getItem: k => (sessionMap.has(k) ? sessionMap.get(k) : null),
+    setItem: (k, v) => sessionMap.set(k, String(v)),
+    removeItem: k => sessionMap.delete(k)
+  };
+  globalThis.sessionStorage = mockSessionStorage;
+  globalThis.window = {
+    location: { search: '', hostname: 'sanjanagudwar-design.github.io', protocol: 'https:' },
+    sessionStorage: mockSessionStorage
+  };
+
+  let fetchedUrls = [];
+  let fetchedHeaders = null;
+  globalThis.fetch = async (url, opts = {}) => {
+    fetchedUrls.push(String(url));
+    fetchedHeaders = opts.headers || null;
+    return {
+      ok: true,
+      async json() {
+        return {
+          candidates: [{
+            content: {
+              parts: [{
+                text: JSON.stringify({
+                  reply: 'Direct browser Gemini call worked!',
+                  feedback: {
+                    nicelyDone: ['Clear grammar'],
+                    correction: 'None needed.',
+                    pronunciationTip: 'Keep crisp ending sounds.',
+                    betterSentence: 'I tested direct browser key support cleanly.',
+                    vocabWord: { word: 'Resilient', meaning: 'Recovers reliably', nativeMeaning: 'Reliable', example: 'Resilient apps handle static hosts.' }
+                  }
+                })
+              }]
+            }
+          }]
+        };
+      }
+    };
+  };
+
+  try {
+    // 1. No /api/gemini GET request should fire on github.io
+    storage.update(d => { d.settings.localApiKey = ''; });
+    const health = await ai.checkHealth();
+    assert.equal(health.ready, false);
+    assert.equal(health.staticHost, true);
+    assert.equal(fetchedUrls.length, 0);
+
+    // 2. Without local key and outside demo mode, reject with clear message
+    await assert.rejects(() => ai.coachEnglishTurn({ userMessage: 'Hello' }), /GitHub Pages/);
+
+    // 3. With user-provided localApiKey, route straight to generativelanguage.googleapis.com
+    storage.update(d => { d.settings.localApiKey = 'user_test_key_123'; });
+    const directRes = await ai.coachEnglishTurn({ userMessage: 'Hello' });
+    assert.equal(directRes.reply, 'Direct browser Gemini call worked!');
+    assert.ok(fetchedUrls.some(u => u.includes('generativelanguage.googleapis.com')));
+    assert.equal(fetchedHeaders['x-goog-api-key'], 'user_test_key_123');
+
+    // 4. Inside Demo Mode, transcribeAudio works without calling network
+    storage.update(d => { d.settings.localApiKey = ''; });
+    storage.enableDemoScope();
+    fetchedUrls = [];
+    const transcript = await ai.transcribeAudio(null);
+    assert.ok(transcript.length > 10);
+    assert.equal(fetchedUrls.length, 0);
+    storage.exitDemoScope();
+  } finally {
+    storage.update(d => { d.settings.localApiKey = ''; });
+    globalThis.window = prevWindow;
+    globalThis.sessionStorage = prevSessionStorage;
+    globalThis.fetch = origFetch;
+    ai.serverReady = null;
+  }
+});
+
 console.log(`\nAll ${passed} tests passed!`);
