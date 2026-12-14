@@ -10,7 +10,7 @@ export const APP_CONFIG = {
     second: 'Smart'
   },
   tagline: 'Your AI English coach',
-  description: 'Build fluent English, crisp pronunciation, and rich vocabulary through daily AI voice conversations bridged from your native language.',
+  description: 'Build fluent daily English, clean pronunciation, and interview readiness through focused 1-on-1 AI voice conversations and real-time speaking feedback.',
 
   // Official Overlapping Speech Bubbles Logo
   logoSvg: `<svg viewBox="0 0 76 56" class="brand-logo-svg" role="img" aria-label="SpeakSmart Logo">

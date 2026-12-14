@@ -1,5 +1,11 @@
 # SpeakSmart — Changelog & Milestone Updates
 
+## [2.2.0] - 2026-12-14
+### English-to-English Studio, Landing Overview, Footer & Divided Features
+- **Pure English-to-English Experience**: Switched all AI prompts, explanations, pronunciation tips, doubt solver guidance, and word definitions to clear plain English without multi-language UI friction.
+- **Introduction Landing Page + Platform Information + Footer (`#/welcome`)**: Added a structured public entry page with navbar (`About Platform`, `Features`, `How It Works`, `Log In`, `Create Account`), hero SpeakSmart intro, platform breakdown cards, and a full branded `<footer>` across Landing, Auth, and inside workspaces.
+- **Divided Inside App Architecture**: Organized signed-in workspaces cleanly into **Home (`#/home` — Hub + 5-Skill Readiness Radar)**, **Speak AI (`#/speak`)**, **Mock Interview (`#/interview` — dedicated minimal-speaking Live Interview AI)**, **Sound Lab (`#/sound-lab`)**, **Wordbook (`#/wordbook`)**, and **Journey (`#/journey`)**.
+
 ## [2.1.0] - 2026-12-14
 ### Account Profiles, All-8-Languages Header Switcher & Readiness Analytics
 - **Login & Create New Account (`#/auth`)**: Added full account creation (`Full Name`, `Email`, `Password`, and helper language picker), `Log In`, saved local account quick-fill, `Sign In` / avatar account dropdown in the top header, `Switch Account`, `Log Out`, and per-user isolated `localStorage` profiles (`js/auth.js`, `js/storage.js`).

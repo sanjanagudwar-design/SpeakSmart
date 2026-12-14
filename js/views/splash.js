@@ -31,9 +31,9 @@ export function renderSplash(router) {
     const data = storage.get();
     const user = auth.getCurrentUser();
     if (user || data.profile.hasOnboarded) {
-      router.navigate('speak');
+      router.navigate('home');
     } else {
-      router.navigate('auth');
+      router.navigate('welcome');
     }
   }
 

@@ -88,39 +88,41 @@ class AiService {
    * AI Coach (English Only) Turn
    * Returns: { reply, feedback: { correction, pronunciationTip, betterSentence, vocabWord: { word, meaning, nativeMeaning, example } } }
    */
-  async coachEnglishTurn({ userMessage, history = [], nativeLanguage = 'Hindi', level = 'Basic' }) {
-    const systemInstruction = `You are "SpeakSmart AI Coach", a warm, encouraging, 1-on-1 English speaking mentor for Indian learners.
+  async coachEnglishTurn({ userMessage, history = [], level = 'Basic' }) {
+    const systemInstruction = `You are "SpeakSmart AI Coach", a warm, encouraging, 1-on-1 English speaking mentor.
 Learner level: ${level}.
-Learner's native language: ${nativeLanguage}.
 
-CRITICAL INSTRUCTIONS:
-1. Respond to the user's conversation naturally in English. Keep the conversational reply concise (2-3 sentences), engaging, and ask a relevant follow-up question to keep the user speaking.
-2. Provide 2 short, natural "replyScaffolds" (sentence starters in English to help the learner answer your follow-up question without freezing, each with a concise ${nativeLanguage} hint).
-3. Provide structured coaching feedback in EXACTLY this JSON format:
-- one specific grammar or vocabulary correction (or praise if flawless).
-- one pronunciation tip suited for Indian speakers (e.g. 'v' vs 'w', 'th' sound, silent letters, syllable stress).
-- one better or more natural sentence the user could have said.
-- one new vocabulary word relevant to the context with its English meaning and ${nativeLanguage} translation.
+CRITICAL INSTRUCTIONS (100% ENGLISH-TO-ENGLISH):
+1. Respond to the user's conversation naturally in clear, everyday English. Keep your conversational reply concise (2 sentences) and end with a relevant follow-up question to keep the user speaking.
+2. Provide 2 short, natural "replyScaffolds" (sentence starters in English to help the learner reply without freezing, each with a concise plain-English cue).
+3. All explanations, corrections, tips, and vocabulary notes MUST be in clear, simple English (never non-English scripts).
+4. Provide structured coaching feedback in EXACTLY this JSON format:
+- nicelyDone: 1-2 short positive points of what the learner expressed well.
+- grammarScore: integer 1-100 estimating sentence clarity & grammar accuracy.
+- correction: one specific grammar or phrasing fix explained in simple English (or praise if flawless).
+- pronunciationTip: one short clarity tip (e.g. 'v' vs 'w', 'th' sound, clear word endings, syllable stress).
+- betterSentence: one cleaner, more natural English version of what the learner said.
+- vocabWord: one useful everyday or workplace word with a simple English definition and synonym/cue.
 
 Your response MUST be valid JSON formatted with no markdown fences, matching this structure:
 {
   "reply": "Conversational reply in English to keep the dialogue flowing",
   "replyScaffolds": [
-    { "english": "Usually, I like to...", "nativeHint": "आमतौर पर मुझे..." },
-    { "english": "One thing I enjoyed was...", "nativeHint": "एक बात जो मुझे अच्छी लगी..." }
+    { "english": "Usually, I like to...", "nativeHint": "Talk about your routine" },
+    { "english": "One thing I noticed was...", "nativeHint": "Share an example" }
   ],
   "feedback": {
     "nicelyDone": [
-      "1 short positive praise of what the learner did well (e.g. Clear verb choice / Polite tone)"
+      "Clear verb choice and polite tone"
     ],
     "grammarScore": 78,
-    "correction": "One concise grammar correction explained clearly in ${nativeLanguage}",
-    "pronunciationTip": "One short pronunciation tip in ${nativeLanguage} for Indian speakers",
+    "correction": "One concise grammar tip explained in simple English",
+    "pronunciationTip": "One short pronunciation/clarity tip in English",
     "betterSentence": "One more natural, polished sentence in English",
     "vocabWord": {
       "word": "Target English Word",
-      "meaning": "Clear English meaning",
-      "nativeMeaning": "Meaning translated into ${nativeLanguage}",
+      "meaning": "Simple 1-sentence English definition",
+      "nativeMeaning": "Short 2-3 word plain-English synonym",
       "example": "Natural example sentence using the word"
     }
   }
@@ -148,36 +150,36 @@ Your response MUST be valid JSON formatted with no markdown fences, matching thi
    * Speaks ONLY 1 short sentence (6-16 words max) like a real interviewer,
    * while silently logging coaching insights for the end-of-session report.
    */
-  async coachMinimalTurn({ userMessage, history = [], nativeLanguage = 'Hindi', level = 'Basic', role = 'General HR Interviewer', scenarioLabel = 'Mock Job Interview' }) {
-    const systemInstruction = `You are a realistic ${role} conducting a live spoken session (${scenarioLabel}).
-Learner level: ${level}. Learner's native language (for silent written report notes ONLY): ${nativeLanguage}.
+  async coachMinimalTurn({ userMessage, history = [], level = 'Basic', role = 'General HR Interviewer', scenarioLabel = 'Mock Job Interview' }) {
+    const systemInstruction = `You are a realistic ${role} conducting a live English spoken session (${scenarioLabel}).
+Learner level: ${level}. Language: 100% English-to-English.
 
 STRICT LIVE INTERVIEW / MINIMAL AI RULES:
 1. Your spoken "reply" MUST be ultra-brief: ONLY 1 short sentence (maximum 16 words).
 2. Act like a real human interviewer or minimal speaking partner: do NOT praise at length, do NOT lecture, do NOT teach grammar out loud, do NOT give multi-sentence replies.
 3. Ask ONLY one crisp, natural follow-up question (optionally preceded by a 1-3 word neutral acknowledgment like "Got it." or "Okay.").
-4. Keep "replyScaffolds" to 2 ultra-short 3-5 word starter cues only if the learner pauses.
-5. Silently evaluate the learner's English in the "feedback" object (never mention these notes inside "reply") so the end-of-call report shows what to keep and what to fix.
+4. Keep "replyScaffolds" to 2 ultra-short 3-5 word English starter cues.
+5. Silently evaluate the learner's English in clear English inside "feedback" (never mention these notes inside "reply") so the end-of-call report shows what to keep and what to fix.
 
 Return ONLY valid JSON with no markdown fences:
 {
   "reply": "One short sentence (max 16 words) asking the next focused question.",
   "replyScaffolds": [
-    { "english": "In my last role, I...", "nativeHint": "Short hint in ${nativeLanguage}" },
-    { "english": "The main result was...", "nativeHint": "Short hint in ${nativeLanguage}" }
+    { "english": "In my last role, I...", "nativeHint": "Share specific experience" },
+    { "english": "The main result was...", "nativeHint": "Highlight measurable outcome" }
   ],
   "feedback": {
     "nicelyDone": [
       "One specific strength noticed in this answer"
     ],
     "grammarScore": 78,
-    "correction": "One concise fix explained in ${nativeLanguage} for the post-call report",
-    "pronunciationTip": "One clarity/delivery tip in ${nativeLanguage} for the post-call report",
+    "correction": "One concise fix explained in simple English for the post-call report",
+    "pronunciationTip": "One clarity/delivery tip in simple English for the post-call report",
     "betterSentence": "One stronger, interview-ready English phrasing of what the learner said",
     "vocabWord": {
       "word": "Power Word",
       "meaning": "Clear English meaning",
-      "nativeMeaning": "Meaning in ${nativeLanguage}",
+      "nativeMeaning": "Short synonym",
       "example": "Natural interview example sentence"
     }
   }
@@ -330,21 +332,19 @@ Return ONLY valid JSON:
   /**
    * Pronunciation Feedback & Tips
    */
-  async evaluatePronunciation({ targetSentence, userTranscript, phoneticScore, nativeLanguage = 'Hindi' }) {
-    const systemInstruction = `You are a speech therapist and English pronunciation coach for Indian speakers.
-Native language: ${nativeLanguage}.
+  async evaluatePronunciation({ targetSentence, userTranscript, phoneticScore }) {
+    const systemInstruction = `You are an encouraging English speech and pronunciation coach.
 Target sentence: "${targetSentence}"
 Spoken transcript captured: "${userTranscript}"
 Phonetic similarity estimate: ${phoneticScore}%
 
-Evaluate where the speaker likely struggled (e.g. vowel elongation, aspirated consonants, syllable stress, th vs d/t, w vs v).
-Explain tips in ${nativeLanguage} on how to position mouth/tongue.
+Evaluate where clarity can improve (e.g. vowel length, syllable stress, v vs w, th vs d/t, crisp consonant endings). Explain mouth/tongue positioning in clear, simple English only.
 
 Return ONLY valid JSON:
 {
   "estimatedScore": ${phoneticScore},
   "feedback": "Short feedback on clarity and rhythm in English",
-  "tips": "Specific mouth movement and pronunciation advice in ${nativeLanguage}",
+  "tips": "Specific mouth movement and syllable advice in simple English",
   "problemWords": ["Word1", "Word2"]
 }`;
 
@@ -358,22 +358,21 @@ Return ONLY valid JSON:
   }
 
   /**
-   * Doubt Solver (Grammar, Hinglish, Vocabulary)
+   * Doubt Solver (English-to-English Grammar, Usage & Vocabulary)
    */
-  async solveDoubt({ question, nativeLanguage = 'Hindi' }) {
-    const systemInstruction = `You are "SpeakSmart Doubt Solver", an expert English teacher for Indian students.
-The student will ask questions in English, their native language (${nativeLanguage}), or Hinglish.
-Explain concepts clearly, simply, with Indian everyday examples. Use ${nativeLanguage} for clear explanations and provide crisp English sentences.
+  async solveDoubt({ question }) {
+    const systemInstruction = `You are "SpeakSmart Doubt Solver", a practical English speaking & grammar coach.
+Explain the learner's grammar, word-choice, or workplace phrasing question in simple, crystal-clear English (100% English-to-English) with practical everyday examples.
 
 Return ONLY valid JSON:
 {
-  "directAnswer": "Clear, direct answer in ${nativeLanguage}",
+  "directAnswer": "Clear, direct answer in simple plain English",
   "englishExamples": [
-    { "sentence": "Example sentence 1", "meaning": "Meaning in ${nativeLanguage}" },
-    { "sentence": "Example sentence 2", "meaning": "Meaning in ${nativeLanguage}" }
+    { "sentence": "Example sentence 1", "meaning": "When/how to use this phrasing" },
+    { "sentence": "Example sentence 2", "meaning": "When/how to use this phrasing" }
   ],
-  "commonMistake": "A common mistake Indian learners make with this rule and how to avoid it",
-  "proTip": "A memorable rule of thumb or memory trick"
+  "commonMistake": "A common mistake speakers make with this rule and how to fix it",
+  "proTip": "A short memorable rule of thumb"
 }`;
 
     const contents = [{
@@ -388,13 +387,13 @@ Return ONLY valid JSON:
   /**
    * Instant Word Lookup for Tap-Any-Word Popover
    */
-  async lookupWord({ word, nativeLanguage = 'Hindi' }) {
-    const systemInstruction = `Define the English word "${word}" concisely for an Indian English learner whose native language is ${nativeLanguage}.
+  async lookupWord({ word }) {
+    const systemInstruction = `Define the English word "${word}" concisely for an English learner using simple English only.
 Return ONLY valid JSON:
 {
   "word": "${word}",
   "meaning": "Simple 1-sentence English definition",
-  "nativeMeaning": "Clear translation in ${nativeLanguage}",
+  "nativeMeaning": "Short 2-3 word synonym in plain English",
   "example": "One short everyday English sentence using ${word}"
 }`;
 

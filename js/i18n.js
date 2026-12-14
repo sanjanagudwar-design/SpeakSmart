@@ -8,26 +8,23 @@ import { storage } from './storage.js';
 
 class I18nManager {
   constructor() {
-    const profile = storage.get().profile;
-    this.nativeLang = profile.nativeLanguage || 'hi';
-    this.uiInEnglish = profile.uiInEnglish !== undefined ? !!profile.uiInEnglish : true;
-    this.currentLang = this.uiInEnglish ? 'en' : this.nativeLang;
+    this.nativeLang = 'en';
+    this.uiInEnglish = true;
+    this.currentLang = 'en';
     this.translations = {};
     this.listeners = new Set();
   }
 
   async init() {
     await this.loadLocaleFile('en');
-    await this.loadLanguage(this.currentLang);
+    await this.loadLanguage('en');
     this.applyDocumentDirection();
   }
 
   async syncFromStorage() {
-    const profile = storage.get().profile;
-    this.nativeLang = profile.nativeLanguage || 'hi';
-    this.uiInEnglish = profile.uiInEnglish !== undefined ? !!profile.uiInEnglish : true;
-    const targetDisplay = this.uiInEnglish ? 'en' : this.nativeLang;
-    await this.loadLanguage(targetDisplay);
+    this.nativeLang = 'en';
+    this.uiInEnglish = true;
+    await this.loadLanguage('en');
   }
 
   async loadLocaleFile(langId) {

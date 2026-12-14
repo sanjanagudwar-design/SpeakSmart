@@ -66,7 +66,7 @@ export function renderSoundLab() {
 
   function renderDom() {
     const item = getActiveTarget();
-    const nativeTip = item.nativeTipGuide?.[nativeLang] || item.nativeTipGuide?.hi || '';
+    const nativeTip = item.focusSound || `Speak calmly, keep word endings crisp, and tap "0.72x Slow" to match rhythm.`;
 
     container.innerHTML = `
       <div>
@@ -230,7 +230,7 @@ export function renderSoundLab() {
             <div style="flex: 1; min-width: 240px;">
               <div style="display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--color-green-hover); margin-bottom: 4px;">
                 ${ICONS.lightbulb}
-                <span>${i18n.t('soundLab.mouthGuide', 'Mouth & Sound Guide')} (${escapeHtml(nativeMeta.nativeName)}):</span>
+                <span>${i18n.t('soundLab.mouthGuide', 'Mouth & Sound Guide')}:</span>
               </div>
               <p style="font-size: var(--text-sm); color: var(--color-navy); margin-bottom: var(--space-2);">
                 ${escapeHtml(nativeTip)}

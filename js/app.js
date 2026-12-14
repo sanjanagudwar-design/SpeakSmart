@@ -1,6 +1,7 @@
 /**
- * SpeakSmart v2 - Application Orchestrator & Studio Router
- * 4 focused spaces: Speak (Hero Voice Room), Sound Lab, Wordbook, Journey.
+ * SpeakSmart - Application Orchestrator & Studio Router (English-to-English)
+ * Entry: Splash -> Introduction & Platform Info -> Login / Sign Up
+ * Inside Studio: Home Hub, Speak AI, Mock Interview, Sound Lab, Wordbook, Journey + Footer.
  */
 
 import { APP_CONFIG } from './config.js';
@@ -11,12 +12,14 @@ import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { micMeter } from './audio-meter.js';
 import { ai } from './ai.js';
-import { escapeHtml } from './micro-ux.js';
+import { escapeHtml, renderFooter } from './micro-ux.js';
 
 import { renderSplash } from './views/splash.js';
 import { renderAuth } from './views/auth.js';
 import { renderWelcome } from './views/welcome.js';
+import { renderHome } from './views/home.js';
 import { renderSpeakRoom } from './views/speak-room.js';
+import { renderInterview } from './views/interview.js';
 import { renderSoundLab } from './views/sound-lab.js';
 import { renderWordbook } from './views/wordbook.js';
 import { renderJourney } from './views/journey.js';
@@ -31,9 +34,13 @@ class AppRouter {
     this.appRoot = document.getElementById('app');
     this.routes = {
       'splash': renderSplash,
-      'auth': renderAuth,
       'welcome': renderWelcome,
+      'auth': renderAuth,
+      'login': (router, params) => renderAuth(router, { ...params, tab: 'login' }),
+      'signup': (router, params) => renderAuth(router, { ...params, tab: 'signup' }),
+      'home': renderHome,
       'speak': renderSpeakRoom,
+      'interview': renderInterview,
       'sound-lab': renderSoundLab,
       'wordbook': renderWordbook,
       'journey': renderJourney
@@ -53,7 +60,7 @@ class AppRouter {
 
   navigate(route, updateHash = true, params = {}) {
     if (!this.routes[route]) {
-      route = 'speak';
+      route = 'home';
     }
     micMeter.stop();
     speech.stopListening();
@@ -69,7 +76,7 @@ class AppRouter {
   }
 
   isChromeHidden() {
-    return ['splash', 'welcome', 'auth'].includes(this.currentRoute);
+    return ['splash', 'welcome', 'auth', 'login', 'signup'].includes(this.currentRoute);
   }
 
   render() {
@@ -91,27 +98,22 @@ class AppRouter {
 
     const layout = document.createElement('div');
     layout.className = 'app-layout';
-
-    const nativeMeta = i18n.getLanguageMeta();
-    const uiInEn = i18n.isUiInEnglish();
     const currentUser = auth.getCurrentUser();
-    const allLanguages = [
-      ...APP_CONFIG.languages,
-      { id: 'en', name: 'English Only', nativeName: 'English', glyph: 'A', greeting: 'Hello!', dir: 'ltr' }
-    ];
 
     const navItems = [
-      { id: 'speak', label: uiInEn ? 'Speak' : i18n.t('nav.speak', 'Speak'), icon: ICONS.mic },
-      { id: 'sound-lab', label: uiInEn ? 'Sound Lab' : i18n.t('nav.soundLab', 'Sound Lab'), icon: ICONS.target },
-      { id: 'wordbook', label: uiInEn ? 'Wordbook' : i18n.t('nav.wordbook', 'Wordbook'), icon: ICONS.book },
-      { id: 'journey', label: uiInEn ? 'Journey' : i18n.t('nav.journey', 'Journey'), icon: ICONS.tracker }
+      { id: 'home', label: 'Home', mobileLabel: 'Home', icon: ICONS.home },
+      { id: 'speak', label: 'Speak AI', mobileLabel: 'Speak', icon: ICONS.mic },
+      { id: 'interview', label: 'Interview', mobileLabel: 'Interview', icon: ICONS.briefcase },
+      { id: 'sound-lab', label: 'Sound Lab', mobileLabel: 'Sounds', icon: ICONS.target },
+      { id: 'wordbook', label: 'Wordbook', mobileLabel: 'Words', icon: ICONS.book },
+      { id: 'journey', label: 'Journey', mobileLabel: 'Journey', icon: ICONS.tracker }
     ];
 
     layout.innerHTML = `
       <!-- Top Studio Header (Desktop + Mobile) -->
       <header class="studio-topbar">
         <div class="studio-topbar-inner">
-          <div class="brand-header" id="topbar-logo-btn">
+          <div class="brand-header" id="topbar-logo-btn" title="Go to Home Hub">
             ${APP_CONFIG.logoSvg}
             <div class="brand-text-group">
               <div class="brand-wordmark">
@@ -136,38 +138,6 @@ class AppRouter {
               <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : 'AI Key'}</span>
             </button>
 
-            <div class="topbar-dropdown-wrap" id="topbar-lang-wrap">
-              <button type="button" class="bridge-pill-btn" id="topbar-lang-btn" title="Choose native language or UI language" aria-expanded="false" aria-haspopup="true">
-                ${ICONS.globe}
-                <span>${escapeHtml(nativeMeta.id === 'en' ? 'English' : nativeMeta.nativeName)}</span>
-                <span aria-hidden="true" style="font-size: 0.65rem; opacity: 0.7;">&#9662;</span>
-              </button>
-
-              <div class="topbar-popover" id="topbar-lang-popover" hidden>
-                <div class="topbar-popover-title">Helper Language (All 8)</div>
-                <div class="topbar-lang-list">
-                  ${allLanguages.map(l => {
-                    const active = l.id === nativeMeta.id;
-                    return `
-                      <button type="button" class="topbar-lang-option ${active ? 'active' : ''}" data-lang-id="${l.id}">
-                        <span style="font-weight: 700; color: var(--color-navy);">${escapeHtml(l.nativeName)}</span>
-                        <span style="font-size: var(--text-xs); color: var(--color-text-muted);">${escapeHtml(l.name)}</span>
-                      </button>
-                    `;
-                  }).join('')}
-                </div>
-                ${nativeMeta.id !== 'en' ? `
-                  <div class="topbar-popover-footer">
-                    <span style="font-size: 0.72rem; font-weight: 700; color: var(--color-text-muted);">Menus UI:</span>
-                    <div style="display: flex; gap: 4px;">
-                      <button type="button" id="pop-ui-en" class="btn btn-sm ${uiInEn ? 'btn-navy' : 'btn-outline'}" style="min-height: 30px; padding: 2px 8px; font-size: 0.72rem;">English</button>
-                      <button type="button" id="pop-ui-nat" class="btn btn-sm ${!uiInEn ? 'btn-navy' : 'btn-outline'}" style="min-height: 30px; padding: 2px 8px; font-size: 0.72rem;">${escapeHtml(nativeMeta.nativeName)}</button>
-                    </div>
-                  </div>
-                ` : ''}
-              </div>
-            </div>
-
             <div class="topbar-dropdown-wrap" id="topbar-account-wrap">
               ${currentUser ? `
                 <button type="button" class="bridge-pill-btn account-pill-signed" id="topbar-account-btn" title="${escapeHtml(currentUser.email)}" aria-expanded="false" aria-haspopup="true">
@@ -179,14 +149,16 @@ class AppRouter {
                     <div style="font-weight: 700; color: var(--color-navy); font-size: var(--text-sm);">${escapeHtml(currentUser.name)}</div>
                     <div style="font-size: var(--text-xs); color: var(--color-text-muted); word-break: break-all;">${escapeHtml(currentUser.email)}</div>
                   </div>
+                  <button type="button" class="topbar-menu-item" id="acc-menu-home">Home Dashboard</button>
                   <button type="button" class="topbar-menu-item" id="acc-menu-settings">Profile &amp; Settings</button>
+                  <button type="button" class="topbar-menu-item" id="acc-menu-intro">About SpeakSmart</button>
                   <button type="button" class="topbar-menu-item" id="acc-menu-switch">Switch / Create Account</button>
                   <button type="button" class="topbar-menu-item danger" id="acc-menu-logout">Log Out</button>
                 </div>
               ` : `
                 <button type="button" class="bridge-pill-btn account-pill-guest" id="topbar-account-btn" title="Log In or Create New Account">
                   ${ICONS.profile}
-                  <span>Sign In</span>
+                  <span>Log In</span>
                 </button>
               `}
             </div>
@@ -194,7 +166,7 @@ class AppRouter {
         </div>
       </header>
 
-      <!-- Main Stage -->
+      <!-- Main Stage + Footer -->
       <div class="main-wrapper">
         <main class="main-content" id="view-content-mount"></main>
       </div>
@@ -204,7 +176,7 @@ class AppRouter {
         ${navItems.map(item => `
           <button type="button" class="nav-bottom-item ${this.currentRoute === item.id ? 'active' : ''}" data-route="${item.id}">
             <span class="bottom-nav-icon">${item.icon}</span>
-            <span class="bottom-nav-label">${item.label}</span>
+            <span class="bottom-nav-label">${item.mobileLabel}</span>
           </button>
         `).join('')}
       </nav>
@@ -213,6 +185,7 @@ class AppRouter {
     const mount = layout.querySelector('#view-content-mount');
     const viewDom = this.routes[this.currentRoute](this, this.routeParams);
     mount.appendChild(viewDom);
+    layout.querySelector('.main-wrapper').appendChild(renderFooter(this, { isAuthenticated: !!currentUser }));
 
     layout.querySelectorAll('[data-route]').forEach(el => {
       el.addEventListener('click', () => {
@@ -220,49 +193,17 @@ class AppRouter {
       });
     });
 
-    layout.querySelector('#topbar-logo-btn')?.addEventListener('click', () => this.navigate('speak'));
+    layout.querySelector('#topbar-logo-btn')?.addEventListener('click', () => this.navigate('home'));
     layout.querySelector('#topbar-ai-status')?.addEventListener('click', () => {
       this.navigate('journey', true, { section: 'settings' });
     });
 
-    const langBtn = layout.querySelector('#topbar-lang-btn');
-    const langPop = layout.querySelector('#topbar-lang-popover');
     const accBtn = layout.querySelector('#topbar-account-btn');
     const accPop = layout.querySelector('#topbar-account-popover');
-
     const closePopovers = () => {
-      if (langPop) langPop.hidden = true;
       if (accPop) accPop.hidden = true;
-      langBtn?.setAttribute('aria-expanded', 'false');
       accBtn?.setAttribute('aria-expanded', 'false');
     };
-
-    langBtn?.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const willOpen = langPop?.hidden;
-      closePopovers();
-      if (langPop && willOpen) {
-        langPop.hidden = false;
-        langBtn.setAttribute('aria-expanded', 'true');
-      }
-    });
-
-    layout.querySelectorAll('[data-lang-id]').forEach(opt => {
-      opt.addEventListener('click', async () => {
-        closePopovers();
-        await i18n.setLanguage(opt.dataset.langId);
-      });
-    });
-
-    layout.querySelector('#pop-ui-en')?.addEventListener('click', async () => {
-      closePopovers();
-      await i18n.setUiInEnglish(true);
-    });
-
-    layout.querySelector('#pop-ui-nat')?.addEventListener('click', async () => {
-      closePopovers();
-      await i18n.setUiInEnglish(false);
-    });
 
     accBtn?.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -278,9 +219,19 @@ class AppRouter {
       }
     });
 
+    layout.querySelector('#acc-menu-home')?.addEventListener('click', () => {
+      closePopovers();
+      this.navigate('home');
+    });
+
     layout.querySelector('#acc-menu-settings')?.addEventListener('click', () => {
       closePopovers();
       this.navigate('journey', true, { section: 'settings' });
+    });
+
+    layout.querySelector('#acc-menu-intro')?.addEventListener('click', () => {
+      closePopovers();
+      this.navigate('welcome');
     });
 
     layout.querySelector('#acc-menu-switch')?.addEventListener('click', () => {
@@ -291,12 +242,11 @@ class AppRouter {
     layout.querySelector('#acc-menu-logout')?.addEventListener('click', async () => {
       closePopovers();
       await auth.logout();
-      this.navigate('auth', true, { tab: 'login' });
+      this.navigate('welcome');
     });
 
     this._outsideClickHandler = (e) => {
-      if (!layout.querySelector('#topbar-lang-wrap')?.contains(e.target) &&
-          !layout.querySelector('#topbar-account-wrap')?.contains(e.target)) {
+      if (!layout.querySelector('#topbar-account-wrap')?.contains(e.target)) {
         closePopovers();
       }
     };

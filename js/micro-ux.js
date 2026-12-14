@@ -5,6 +5,7 @@
  * 3. Session Receipt Ritual Renderer
  */
 
+import { APP_CONFIG } from './config.js';
 import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { storage } from './storage.js';
@@ -406,4 +407,73 @@ export function renderSkillRadarSvg(skills = {}) {
       ${labels}
     </svg>
   `;
+}
+
+/**
+ * Shared branded SpeakSmart Footer rendered on Landing, Auth, and inside workspaces.
+ */
+export function renderFooter(router, { isAuthenticated = false } = {}) {
+  const footer = document.createElement('footer');
+  footer.className = 'site-footer';
+  footer.innerHTML = `
+    <div class="site-footer-inner">
+      <div class="footer-brand-col">
+        <div class="brand-header" style="margin-bottom: 10px;">
+          ${APP_CONFIG.logoSvg}
+          <div class="brand-text-group">
+            <div class="brand-wordmark" style="color: #ffffff;">
+              <span class="wordmark-speak" style="color: #ffffff;">${APP_CONFIG.nameWordmark.first}</span><span class="wordmark-smart" style="color: var(--color-amber);">${APP_CONFIG.nameWordmark.second}</span>
+            </div>
+            <span class="brand-tagline" style="color: #b7cadf;">${APP_CONFIG.tagline}</span>
+          </div>
+        </div>
+        <p style="font-size: var(--text-xs); color: #b7cadf; line-height: 1.6; max-width: 300px; margin: 0;">
+          Pure English-to-English AI voice coaching for daily confidence, clean pronunciation, and realistic job interviews.
+        </p>
+      </div>
+
+      <div class="footer-links-col">
+        <div class="footer-col-title">Platform</div>
+        <button type="button" class="footer-link-btn" data-froute="welcome">About SpeakSmart</button>
+        <button type="button" class="footer-link-btn" data-froute="home">Home Hub</button>
+        <button type="button" class="footer-link-btn" data-froute="speak">AI Speaking Coach</button>
+        <button type="button" class="footer-link-btn" data-froute="interview">Live Mock Interview</button>
+      </div>
+
+      <div class="footer-links-col">
+        <div class="footer-col-title">Practice Tools</div>
+        <button type="button" class="footer-link-btn" data-froute="sound-lab">Sound Lab</button>
+        <button type="button" class="footer-link-btn" data-froute="wordbook">Wordbook &amp; Upgrades</button>
+        <button type="button" class="footer-link-btn" data-froute="journey">Doubts &amp; Daily Tracker</button>
+      </div>
+
+      <div class="footer-links-col">
+        <div class="footer-col-title">Account</div>
+        ${isAuthenticated ? `
+          <button type="button" class="footer-link-btn" data-froute="journey" data-fsec="settings">Account &amp; Voice Settings</button>
+          <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="login">Switch Account</button>
+        ` : `
+          <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="login">Log In</button>
+          <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="signup">Create New Account</button>
+        `}
+      </div>
+    </div>
+
+    <div class="site-footer-bottom">
+      <span>&copy; ${new Date().getFullYear()} ${APP_CONFIG.name}. English-to-English Voice Practice Platform.</span>
+      <span>Built for daily fluency, clarity &amp; interviews.</span>
+    </div>
+  `;
+
+  footer.querySelectorAll('[data-froute]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const r = btn.dataset.froute;
+      const params = {};
+      if (btn.dataset.ftab) params.tab = btn.dataset.ftab;
+      if (btn.dataset.fsec) params.section = btn.dataset.fsec;
+      router?.navigate(r, true, params);
+    });
+  });
+
+  return footer;
 }

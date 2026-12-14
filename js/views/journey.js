@@ -104,7 +104,7 @@ export function renderJourney(router, params = {}) {
           <span class="badge badge-green" style="margin-bottom: 6px;">${ICONS.tracker} ${i18n.t('journey.badge', 'Your Journey')}</span>
           <h1 class="serif-heading" style="margin-bottom: 4px;">${i18n.t('journey.title', 'Daily Rhythm & Coach Help')}</h1>
           <p style="font-size: var(--text-sm); margin-bottom: 0;">
-            ${i18n.t('journey.subtitle', `Build a steady speaking habit, ask grammar doubts in ${nativeMeta.nativeName}, or tune your settings.`)}
+            Build a steady speaking habit, ask English grammar or phrasing doubts, or tune your coach voice.
           </p>
         </div>
 
@@ -234,7 +234,7 @@ export function renderJourney(router, params = {}) {
         <div class="card">
           <h3 style="margin-bottom: 4px;">Quick Grammar &amp; Phrasing Helper</h3>
           <p style="font-size: var(--text-sm); margin-bottom: var(--space-3);">
-            Ask any question in English, Hinglish, or ${escapeHtml(nativeMeta.nativeName)}.
+            Ask any grammar, vocabulary, or workplace phrasing question in simple English.
           </p>
 
           <div style="display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: var(--space-4);">
@@ -353,31 +353,7 @@ export function renderJourney(router, params = {}) {
         </div>
 
         <div class="card">
-          <h3 style="margin-bottom: var(--space-4);">${i18n.t('journey.prefsTitle', 'Language & Voice Preferences')}</h3>
-
-          <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
-            <label style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px;">
-              Native Helper Language (for tips &amp; bilingual bridge — All 8)
-            </label>
-            <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-              ${[...APP_CONFIG.languages, { id: 'en', name: 'English Only', nativeName: 'English' }].map(l => `
-                <button type="button" class="btn btn-sm ${l.id === nativeMeta.id ? 'btn-primary' : 'btn-outline'} set-native-btn" data-id="${l.id}">
-                  ${escapeHtml(l.nativeName)} (${escapeHtml(l.name)})
-                </button>
-              `).join('')}
-            </div>
-          </div>
-
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
-            <div>
-              <strong style="color: var(--color-navy);">Interface Menus Language</strong>
-              <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Keep UI clean in English or switch full menus to ${escapeHtml(nativeMeta.nativeName)}</div>
-            </div>
-            <div style="display: flex; gap: 6px;">
-              <button type="button" id="set-ui-en" class="btn btn-sm ${i18n.isUiInEnglish() ? 'btn-navy' : 'btn-outline'}">English</button>
-              <button type="button" id="set-ui-nat" class="btn btn-sm ${!i18n.isUiInEnglish() ? 'btn-navy' : 'btn-outline'}">${escapeHtml(nativeMeta.nativeName)}</button>
-            </div>
-          </div>
+          <h3 style="margin-bottom: var(--space-4);">Voice &amp; Coach Preferences (English-to-English)</h3>
 
           <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
             <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px;">

@@ -184,16 +184,15 @@ await test('Multi-account auth supports Create Account, Login, isolated storage,
   const { auth } = await import('../js/auth.js');
   const { storage } = await import('../js/storage.js');
 
-  // Create Account #1 (Marathi)
+  // Create Account #1
   const u1 = await auth.createAccount({
     name: 'Aarav Patil',
     email: 'aarav@example.com',
-    password: 'password123',
-    nativeLanguage: 'mr'
+    password: 'password123'
   });
   assert.equal(u1.name, 'Aarav Patil');
   assert.equal(auth.getCurrentUser().email, 'aarav@example.com');
-  assert.equal(storage.get().profile.nativeLanguage, 'mr');
+  assert.equal(storage.get().profile.nativeLanguage, 'en');
   storage.addVocabularyWord({ word: 'Eloquent', meaning: 'Fluent and persuasive', example: 'She is eloquent.' });
   assert.ok(storage.get().vocabulary.some(v => v.word === 'Eloquent'));
 
@@ -201,25 +200,21 @@ await test('Multi-account auth supports Create Account, Login, isolated storage,
   await assert.rejects(() => auth.createAccount({
     name: 'Dup User',
     email: 'aarav@example.com',
-    password: 'password123',
-    nativeLanguage: 'hi'
+    password: 'password123'
   }));
   await assert.rejects(() => auth.login({ email: 'aarav@example.com', password: 'wrongpass' }));
 
-  // Create Account #2 (Tamil) and confirm isolated storage
+  // Create Account #2 and confirm isolated storage
   const u2 = await auth.createAccount({
     name: 'Priya Nair',
     email: 'priya@example.com',
-    password: 'secret456',
-    nativeLanguage: 'ta'
+    password: 'secret456'
   });
-  assert.equal(u2.nativeLanguage, 'ta');
-  assert.equal(storage.get().profile.nativeLanguage, 'ta');
+  assert.equal(u2.name, 'Priya Nair');
   assert.ok(!storage.get().vocabulary.some(v => v.word === 'Eloquent'), 'User #2 should have isolated wordbook');
 
-  // Log back into Account #1 and verify vocabulary & Marathi language are restored
+  // Log back into Account #1 and verify vocabulary is restored
   await auth.login({ email: 'aarav@example.com', password: 'password123' });
-  assert.equal(storage.get().profile.nativeLanguage, 'mr');
   assert.ok(storage.get().vocabulary.some(v => v.word === 'Eloquent'));
 
   // Logout back to guest

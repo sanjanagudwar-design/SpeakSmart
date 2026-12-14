@@ -81,7 +81,7 @@ class AuthManager {
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
   }
 
-  async createAccount({ name, email, password, nativeLanguage = 'hi' }) {
+  async createAccount({ name, email, password, nativeLanguage = 'en' }) {
     const cleanName = String(name || '').trim();
     const cleanEmail = String(email || '').trim().toLowerCase();
     const cleanPass = String(password || '');

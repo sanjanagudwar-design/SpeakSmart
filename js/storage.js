@@ -15,8 +15,8 @@ const DEFAULT_STATE = {
   profile: {
     name: '',
     email: '',
-    nativeLanguage: 'hi',
-    uiInEnglish: true, // Clean English UI by default; user can toggle native UI anytime
+    nativeLanguage: 'en',
+    uiInEnglish: true,
     hasOnboarded: false,
     level: 'Basic',
     levelTestCompleted: false,
@@ -49,7 +49,7 @@ const DEFAULT_STATE = {
       id: 'v1',
       word: 'Articulate',
       meaning: 'Expressing ideas clearly and fluently in speech',
-      nativeMeaning: 'स्पष्ट व प्रभावीपणे बोलणे / विचारों को स्पष्टता से व्यक्त करना',
+      nativeMeaning: 'Clear, well-spoken',
       example: 'She gave an articulate answer in the meeting.',
       dateAdded: new Date().toISOString()
     },
@@ -57,7 +57,7 @@ const DEFAULT_STATE = {
       id: 'v2',
       word: 'Concise',
       meaning: 'Clear and brief without unnecessary words',
-      nativeMeaning: 'मोजक्या पण नेमक्या शब्दांत / संक्षिप्त और स्पष्ट',
+      nativeMeaning: 'Brief & to the point',
       example: 'Try to keep your introduction concise and friendly.',
       dateAdded: new Date().toISOString()
     }
