@@ -3,8 +3,9 @@
 > **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
 >
 > 🔗 **Live Preview:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)  
-> 📄 **Academic White Paper:** [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf) • [Print Edition](https://sanjanagudwar-design.github.io/SpeakSmart/docs/SpeakSmart-Technical-Whitepaper.html)
+> 📄 **Academic White Paper (Zenodo DOI):** [10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) • [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf)
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25195138.svg)](https://doi.org/10.5281/zenodo.25195138)
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-12A06B.svg)](https://sanjanagudwar-design.github.io/SpeakSmart/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)

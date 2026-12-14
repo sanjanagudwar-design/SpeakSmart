@@ -5,6 +5,7 @@
 **Version / Date:** v2.2 Technical White Paper — December 2026  
 **Source Repository:** https://github.com/sanjanagudwar-design/SpeakSmart  
 **Live Deployment:** https://sanjanagudwar-design.github.io/SpeakSmart/  
+**Zenodo Record & DOI:** [https://doi.org/10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) (`v1`, Concept DOI: `10.5281/zenodo.25195137`)  
 **License & Copyright:** Copyright © 2026 Sanjana Gudwar. All rights reserved on paper text; source code licensed under the [MIT License](./LICENSE).
 
 ---
@@ -151,7 +152,10 @@ All automated and browser-level checks were executed against the repository code
   author       = {Sanjana Gudwar},
   title        = {SpeakSmart: A Zero-Dependency, Privacy-First Voice Architecture for English Fluency, Minimalist Mock Interviews, and Pronunciation Analytics},
   year         = {2026},
-  howpublished = {\url{https://github.com/sanjanagudwar-design/SpeakSmart}},
-  note         = {Live deployment: https://sanjanagudwar-design.github.io/SpeakSmart/}
+  publisher    = {Zenodo},
+  version      = {v1},
+  doi          = {10.5281/zenodo.25195138},
+  url          = {https://doi.org/10.5281/zenodo.25195138},
+  note         = {Source: https://github.com/sanjanagudwar-design/SpeakSmart | Live: https://sanjanagudwar-design.github.io/SpeakSmart/}
 }
 ```
