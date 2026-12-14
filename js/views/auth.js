@@ -42,7 +42,7 @@ export function renderAuth(router, params = {}) {
             <div style="display: flex; gap: 6px; flex-wrap: wrap;">
               <button type="button" id="auth-back-intro-btn" class="btn btn-outline btn-sm">
                 ${ICONS.arrowLeft}
-                <span>Platform Info</span>
+                <span>Back to Welcome</span>
               </button>
               <button type="button" id="auth-guest-btn" class="btn btn-ghost btn-sm">
                 <span>Try as Guest</span>

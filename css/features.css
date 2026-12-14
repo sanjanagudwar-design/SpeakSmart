@@ -69,6 +69,35 @@
   .welcome-card { padding: var(--space-10); }
 }
 
+@media (max-width: 560px) {
+  .welcome-studio {
+    padding: var(--space-4) var(--space-3);
+  }
+  .welcome-card {
+    padding: var(--space-6) var(--space-4);
+    border-radius: var(--radius-lg);
+  }
+}
+
+.welcome-highlights-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.welcome-mini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg);
+  border: 1px solid var(--color-card-border);
+  font-size: var(--text-xs);
+  font-weight: 600;
+  color: var(--color-navy);
+}
+
 .lang-chip-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));

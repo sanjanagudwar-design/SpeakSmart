@@ -461,8 +461,8 @@ export function renderFooter(router, { isAuthenticated = false } = {}) {
 
       <div class="footer-links-col">
         <div class="footer-col-title">Workspaces</div>
-        <button type="button" class="footer-link-btn" data-froute="welcome">About SpeakSmart</button>
-        <button type="button" class="footer-link-btn" data-froute="home">Home Hub &amp; Radar</button>
+        <button type="button" class="footer-link-btn" data-froute="welcome">Welcome Page</button>
+        <button type="button" class="footer-link-btn" data-froute="home">Studio Intro &amp; Hub</button>
         <button type="button" class="footer-link-btn" data-froute="speak">AI Speaking Coach</button>
         <button type="button" class="footer-link-btn" data-froute="interview">Live Mock Interview</button>
       </div>
