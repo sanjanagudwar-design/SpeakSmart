@@ -116,6 +116,15 @@ export const APP_CONFIG = {
     }
   ],
 
+  elevenLabsVoices: [
+    { id: 'EXAVITQu4vr4xnSDxMaL', name: 'Sarah', role: 'Warm Conversational Coach (Default)', tone: 'Soft, natural & encouraging' },
+    { id: '9BWtsMINqrJLrRacOk9x', name: 'Aria', role: 'Expressive Daily Partner', tone: 'Friendly, warm & expressive' },
+    { id: 'TX3LPaxmHKxFdv7VOQHJ', name: 'Liam', role: 'Calm Male Mentor', tone: 'Clear, steady & supportive' },
+    { id: 'JBFqnCBsd6RMkjVDRZzb', name: 'George', role: 'Senior Interviewer', tone: 'Composed, authoritative & crisp' },
+    { id: '21m00Tcm4TlvDq8ikWAM', name: 'Rachel', role: 'Clarity & Pronunciation Coach', tone: 'Articulate & balanced' }
+  ],
+
   storageKey: 'SPEAKSMART_V2',
-  apiEndpoint: '/api/gemini'
+  apiEndpoint: '/api/gemini',
+  ttsEndpoint: '/api/tts'
 };

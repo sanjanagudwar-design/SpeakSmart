@@ -1,16 +1,33 @@
 /**
- * SpeakSmart - Resilient Web Speech & Mic Recording Engine
- * 1. Primary: Fresh SpeechRecognition instance per turn (fixes InvalidStateError & dropped interim text).
- * 2. Fallback: MediaRecorder audio capture + AnalyserNode when SpeechRecognition is unavailable
- *    or blocked by browser/webview (e.g. Firefox, Brave, or embedded Chromium 'network' error).
+ * SpeakSmart - Resilient Web Speech, ElevenLabs Human Voice & Mic Engine
+ * 1. Speech Output: ElevenLabs Flash v2.5 natural human voice (when configured via server or Settings)
+ *    with in-memory clip cache and seamless fallback to top-ranked neural browser voices.
+ * 2. Primary Mic: Fresh SpeechRecognition instance per turn (fixes InvalidStateError & dropped interim text).
+ * 3. Fallback Mic: MediaRecorder audio capture + AnalyserNode when SpeechRecognition is unavailable.
  */
+
+import { APP_CONFIG } from './config.js';
+import { storage } from './storage.js';
+
+function isStaticHosting() {
+  if (typeof window === 'undefined') return false;
+  try {
+    const host = window.location?.hostname || '';
+    const proto = window.location?.protocol || '';
+    return host.endsWith('.github.io') || proto === 'file:';
+  } catch (e) {
+    return false;
+  }
+}
 
 class SpeechEngine {
   constructor() {
-    this.SpeechRecognitionClass = window.SpeechRecognition || window.webkitSpeechRecognition || null;
+    const hasWin = typeof window !== 'undefined';
+    const hasNav = typeof navigator !== 'undefined';
+    this.SpeechRecognitionClass = hasWin ? (window.SpeechRecognition || window.webkitSpeechRecognition || null) : null;
     this.hasRecognition = !!this.SpeechRecognitionClass;
-    this.hasMediaRecorder = !!(navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
-    this.hasSynthesis = 'speechSynthesis' in window;
+    this.hasMediaRecorder = !!(hasWin && hasNav && navigator.mediaDevices?.getUserMedia && window.MediaRecorder);
+    this.hasSynthesis = hasWin && 'speechSynthesis' in window;
 
     this.recognition = null;
     this.mediaRecorder = null;
@@ -22,32 +39,86 @@ class SpeechEngine {
     this.voices = [];
     this.preferredVoiceURI = '';
     this.currentUtterance = null;
+    this.currentAudio = null;
     this.isMuted = false;
+
+    this.ttsServerReady = null;
+    this.ttsDefaultVoiceId = 'EXAVITQu4vr4xnSDxMaL';
+    this.ttsCache = new Map();
+    this._speakSeq = 0;
 
     if (this.hasSynthesis) {
       this.loadVoices();
-      if (speechSynthesis.onvoiceschanged !== undefined) {
-        speechSynthesis.onvoiceschanged = () => this.loadVoices();
+      if (window.speechSynthesis.onvoiceschanged !== undefined) {
+        window.speechSynthesis.onvoiceschanged = () => this.loadVoices();
       }
     }
   }
 
   loadVoices() {
+    if (!this.hasSynthesis) return;
     this.voices = window.speechSynthesis.getVoices();
   }
 
   isSupported() {
-    return (this.hasRecognition || this.hasMediaRecorder) && this.hasSynthesis;
+    return (this.hasRecognition || this.hasMediaRecorder) && (this.hasSynthesis || this.isElevenLabsActive());
   }
 
   isSpeechApiAvailable() {
     return this.hasRecognition;
   }
 
+  async checkTtsHealth() {
+    const settings = storage.get().settings || {};
+    const hasLocalKey = Boolean(settings.localElevenLabsKey);
+    if (isStaticHosting()) {
+      this.ttsServerReady = false;
+      return {
+        ready: hasLocalKey,
+        source: hasLocalKey ? 'local' : 'none',
+        defaultVoiceId: this.ttsDefaultVoiceId
+      };
+    }
+    try {
+      const res = await fetch(APP_CONFIG.ttsEndpoint || '/api/tts', { method: 'GET' });
+      if (!res.ok) {
+        this.ttsServerReady = false;
+        return { ready: hasLocalKey, source: hasLocalKey ? 'local' : 'none', defaultVoiceId: this.ttsDefaultVoiceId };
+      }
+      const data = await res.json();
+      this.ttsServerReady = Boolean(data.hasServerKey);
+      if (data.defaultVoiceId) this.ttsDefaultVoiceId = data.defaultVoiceId;
+      return {
+        ready: Boolean(data.hasServerKey || hasLocalKey),
+        source: data.hasServerKey ? 'server' : (hasLocalKey ? 'local' : 'none'),
+        defaultVoiceId: this.ttsDefaultVoiceId
+      };
+    } catch (e) {
+      this.ttsServerReady = false;
+      return { ready: hasLocalKey, source: hasLocalKey ? 'local' : 'none', defaultVoiceId: this.ttsDefaultVoiceId };
+    }
+  }
+
+  isElevenLabsActive() {
+    const settings = storage.get().settings || {};
+    if (settings.voiceProvider === 'browser') return false;
+    return Boolean(settings.localElevenLabsKey || this.ttsServerReady === true);
+  }
+
+  getActivePersonaLabel() {
+    const settings = storage.get().settings || {};
+    if (!this.isElevenLabsActive()) {
+      return 'Browser Neural Voice';
+    }
+    const vid = settings.elevenLabsVoiceId || this.ttsDefaultVoiceId;
+    const match = (APP_CONFIG.elevenLabsVoices || []).find(v => v.id === vid);
+    return match ? `${match.name} (11Labs Human)` : 'ElevenLabs Human Voice';
+  }
+
   setMuted(muted) {
     this.isMuted = muted;
-    if (muted && this.hasSynthesis) {
-      window.speechSynthesis.cancel();
+    if (muted) {
+      this.stopSpeaking();
     }
   }
 
@@ -306,20 +377,84 @@ class SpeechEngine {
     }
   }
 
-  // --- Speech Synthesis ---
+  // --- Speech Synthesis (ElevenLabs Human Voice + Natural Browser Neural Fallback) ---
 
-  speak(text, { lang = 'en-IN', rate = 0.94, pitch = 1.0, onStart, onEnd, onError } = {}) {
-    if (!this.hasSynthesis || this.isMuted || !text) {
+  async fetchElevenLabsAudioUrl(cleanText, voiceIdOverride = '') {
+    const settings = storage.get().settings || {};
+    const voiceId = voiceIdOverride || settings.elevenLabsVoiceId || this.ttsDefaultVoiceId;
+    const cacheKey = `${voiceId}::${cleanText}`;
+    if (this.ttsCache.has(cacheKey)) {
+      return this.ttsCache.get(cacheKey);
+    }
+
+    const localKey = (settings.localElevenLabsKey || '').trim();
+    let audioUrl = '';
+
+    if (isStaticHosting() || (localKey && this.ttsServerReady !== true)) {
+      if (!localKey) {
+        throw new Error('Missing ElevenLabs key on static host');
+      }
+      const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+        method: 'POST',
+        headers: {
+          'Accept': 'audio/mpeg',
+          'Content-Type': 'application/json',
+          'xi-api-key': localKey
+        },
+        body: JSON.stringify({
+          text: cleanText,
+          model_id: 'eleven_flash_v2_5',
+          voice_settings: {
+            stability: 0.48,
+            similarity_boost: 0.78,
+            style: 0.32,
+            use_speaker_boost: true
+          }
+        })
+      });
+      if (!res.ok) {
+        throw new Error(`ElevenLabs HTTP ${res.status}`);
+      }
+      const blob = await res.blob();
+      audioUrl = URL.createObjectURL(blob);
+    } else {
+      const headers = { 'Content-Type': 'application/json' };
+      if (localKey) headers['x-elevenlabs-api-key'] = localKey;
+      const res = await fetch(APP_CONFIG.ttsEndpoint || '/api/tts', {
+        method: 'POST',
+        headers,
+        body: JSON.stringify({
+          text: cleanText,
+          voiceId
+        })
+      });
+      if (!res.ok) {
+        throw new Error(`TTS proxy HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      if (!data?.audioBase64) {
+        throw new Error('Empty audio returned by TTS');
+      }
+      audioUrl = `data:${data.mimeType || 'audio/mpeg'};base64,${data.audioBase64}`;
+    }
+
+    if (this.ttsCache.size >= 30) {
+      const oldestKey = this.ttsCache.keys().next().value;
+      const oldestVal = this.ttsCache.get(oldestKey);
+      if (typeof oldestVal === 'string' && oldestVal.startsWith('blob:')) {
+        URL.revokeObjectURL(oldestVal);
+      }
+      this.ttsCache.delete(oldestKey);
+    }
+    this.ttsCache.set(cacheKey, audioUrl);
+    return audioUrl;
+  }
+
+  _speakBrowser(cleanText, { lang = 'en-IN', rate = 0.94, pitch = 1.0, onStart, onEnd, onError } = {}) {
+    if (!this.hasSynthesis) {
       onEnd?.();
       return;
     }
-
-    window.speechSynthesis.cancel();
-
-    const cleanText = text
-      .replace(/[*_#`~[\]]/g, '')
-      .replace(/\n+/g, ' ')
-      .trim();
 
     const utterance = new SpeechSynthesisUtterance(cleanText);
     utterance.lang = lang;
@@ -339,29 +474,100 @@ class SpeechEngine {
     window.speechSynthesis.speak(utterance);
   }
 
-  stopSpeaking() {
+  async speak(text, { lang = 'en-IN', rate = 0.94, pitch = 1.0, voiceId = '', forceBrowser = false, onStart, onEnd, onError } = {}) {
+    if (this.isMuted || !text) {
+      onEnd?.();
+      return;
+    }
+
+    const seq = ++this._speakSeq;
+    this._stopPlaybackOnly();
+
+    const cleanText = text
+      .replace(/[*_#`~[\]]/g, '')
+      .replace(/\n+/g, ' ')
+      .trim();
+
+    if (!cleanText) {
+      onEnd?.();
+      return;
+    }
+
+    const shouldTryElevenLabs = !forceBrowser && lang.toLowerCase().startsWith('en') && this.isElevenLabsActive();
+    if (shouldTryElevenLabs && typeof Audio !== 'undefined') {
+      try {
+        const audioUrl = await this.fetchElevenLabsAudioUrl(cleanText, voiceId);
+        if (seq !== this._speakSeq || this.isMuted) return;
+
+        const audio = new Audio(audioUrl);
+        audio.playbackRate = rate <= 0.85 ? 0.85 : (rate >= 1.1 ? 1.08 : 1.0);
+        this.currentAudio = audio;
+
+        let settled = false;
+        audio.onplay = () => onStart?.();
+        audio.onended = () => {
+          if (settled) return;
+          settled = true;
+          if (this.currentAudio === audio) this.currentAudio = null;
+          onEnd?.();
+        };
+        audio.onerror = () => {
+          if (settled) return;
+          settled = true;
+          if (this.currentAudio === audio) this.currentAudio = null;
+          this._speakBrowser(cleanText, { lang, rate, pitch, onStart, onEnd, onError });
+        };
+
+        await audio.play();
+        return;
+      } catch (err) {
+        console.warn('ElevenLabs playback fell back to browser neural voice:', err.message);
+        if (seq !== this._speakSeq || this.isMuted) return;
+      }
+    }
+
+    this._speakBrowser(cleanText, { lang, rate, pitch, onStart, onEnd, onError });
+  }
+
+  _stopPlaybackOnly() {
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      } catch (e) { /* ignore */ }
+      this.currentAudio = null;
+    }
     if (this.hasSynthesis) {
       window.speechSynthesis.cancel();
     }
+  }
+
+  stopSpeaking() {
+    this._speakSeq++;
+    this._stopPlaybackOnly();
   }
 
   setPreferredVoiceURI(uri) {
     this.preferredVoiceURI = uri || '';
   }
 
+  scoreNaturalVoice(v, cleanTarget = 'en-in') {
+    const name = v.name || '';
+    const lang = (v.lang || '').toLowerCase();
+    let score = 0;
+    if (lang === cleanTarget) score += 20;
+    else if (lang.startsWith('en-in')) score += 16;
+    else if (lang.startsWith('en-gb') || lang.startsWith('en-us')) score += 8;
+    if (/online \(natural\)|neural/i.test(name)) score += 30;
+    if (/natural|google|neerja|prabhat|aria|jenny|guy|sonia|ryan|samantha|ava/i.test(name)) score += 18;
+    if (/david|zira|mark|espeak/i.test(name)) score -= 8;
+    return score;
+  }
+
   getEnglishVoices() {
     if (!this.voices.length) this.loadVoices();
     const enVoices = this.voices.filter(v => v.lang && v.lang.toLowerCase().startsWith('en'));
-    // Put en-IN and Google/Natural voices first
-    return enVoices.sort((a, b) => {
-      const score = (v) => {
-        let s = 0;
-        if (v.lang.toLowerCase() === 'en-in') s += 10;
-        if (/natural|google|india|neerja|prabhat/i.test(v.name)) s += 5;
-        return s;
-      };
-      return score(b) - score(a);
-    });
+    return enVoices.sort((a, b) => this.scoreNaturalVoice(b, 'en-in') - this.scoreNaturalVoice(a, 'en-in'));
   }
 
   getBestVoice(targetLang) {
@@ -376,16 +582,16 @@ class SpeechEngine {
       if (preferred) return preferred;
     }
 
-    let match = this.voices.find(v => v.lang.toLowerCase() === cleanTarget);
-    if (match) return match;
-
-    match = this.voices.find(v => v.lang.toLowerCase().startsWith(targetPrefix));
-    if (match) return match;
-
     if (cleanTarget.startsWith('en')) {
-      match = this.voices.find(v => /india|natural|google/i.test(v.name));
-      if (match) return match;
+      const ranked = this.getEnglishVoices();
+      if (ranked.length) return ranked[0];
     }
+
+    let match = this.voices.find(v => (v.lang || '').toLowerCase() === cleanTarget);
+    if (match) return match;
+
+    match = this.voices.find(v => (v.lang || '').toLowerCase().startsWith(targetPrefix));
+    if (match) return match;
 
     return this.voices[0] || null;
   }

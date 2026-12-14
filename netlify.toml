@@ -7,6 +7,11 @@
   to = "/.netlify/functions/gemini"
   status = 200
 
+[[redirects]]
+  from = "/api/tts"
+  to = "/.netlify/functions/tts"
+  status = 200
+
 [[headers]]
   for = "/*"
   [headers.values]

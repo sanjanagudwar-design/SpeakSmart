@@ -213,6 +213,10 @@ export function renderSpeakRoom(router, params = {}) {
           `}
 
           <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="voice-persona-pill" class="btn btn-sm" style="background: ${speech.isElevenLabsActive() ? 'rgba(18, 160, 107, 0.24)' : 'rgba(255,255,255,0.12)'}; color: ${speech.isElevenLabsActive() ? '#9df0cc' : '#e2edf8'}; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);" title="Switch between ElevenLabs Human Voice and Browser Neural Voice in Settings">
+              ${ICONS.speaker}
+              <span>${escapeHtml(speech.getActivePersonaLabel())}</span>
+            </button>
             <button type="button" id="toggle-handsfree-btn" class="btn btn-sm" style="background: ${handsFreeMode ? 'var(--color-green)' : 'rgba(255,255,255,0.12)'}; color: #ffffff; min-height: 36px; padding: 0.25rem 0.7rem; font-size: var(--text-xs);" title="Auto-open mic after coach speaks">
               ${handsFreeMode ? i18n.t('speakRoom.handsFreeOn', 'Hands-Free: ON') : i18n.t('speakRoom.handsFreeOff', 'Hands-Free')}
             </button>
@@ -550,6 +554,11 @@ export function renderSpeakRoom(router, params = {}) {
           renderDom();
         }
       });
+    });
+
+    container.querySelector('#voice-persona-pill')?.addEventListener('click', () => {
+      cleanupAudio();
+      router.navigate('journey', true, { section: 'settings' });
     });
 
     container.querySelector('#toggle-handsfree-btn')?.addEventListener('click', () => {

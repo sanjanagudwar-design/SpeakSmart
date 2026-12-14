@@ -9,6 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { handler as geminiHandler } from './netlify/functions/gemini.js';
+import { handler as ttsHandler } from './netlify/functions/tts.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PORT = parseInt(process.env.PORT || '3000', 10);
@@ -57,7 +58,7 @@ function readBody(req) {
 const server = http.createServer(async (req, res) => {
   const urlPath = (req.url || '/').split('?')[0];
 
-  // Route /api/gemini and /.netlify/functions/gemini directly to Netlify handler
+  // Route /api/gemini and /api/tts directly to Netlify handlers
   if (urlPath === '/api/gemini' || urlPath === '/.netlify/functions/gemini') {
     try {
       const body = await readBody(req);
@@ -71,6 +72,23 @@ const server = http.createServer(async (req, res) => {
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: err.message || 'Server error' }));
+    }
+    return;
+  }
+
+  if (urlPath === '/api/tts' || urlPath === '/.netlify/functions/tts') {
+    try {
+      const body = await readBody(req);
+      const result = await ttsHandler({
+        httpMethod: req.method,
+        headers: req.headers,
+        body
+      }, {});
+      res.writeHead(result.statusCode || 200, result.headers || { 'Content-Type': 'application/json' });
+      res.end(result.body || '');
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: err.message || 'TTS server error' }));
     }
     return;
   }

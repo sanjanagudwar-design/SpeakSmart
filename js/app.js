@@ -300,6 +300,7 @@ async function bootstrap() {
   const savedVoice = storage.get().settings.preferredVoiceURI;
   if (savedVoice) speech.setPreferredVoiceURI(savedVoice);
   const router = new AppRouter();
+  speech.checkTtsHealth().catch(() => {});
   ai.checkHealth().then(health => {
     router.aiHealth = health;
     if (!router.isChromeHidden()) {
