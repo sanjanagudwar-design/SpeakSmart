@@ -144,6 +144,62 @@ Your response MUST be valid JSON formatted with no markdown fences, matching thi
   }
 
   /**
+   * Minimalist Live Speaking / Mock Interview Turn
+   * Speaks ONLY 1 short sentence (6-16 words max) like a real interviewer,
+   * while silently logging coaching insights for the end-of-session report.
+   */
+  async coachMinimalTurn({ userMessage, history = [], nativeLanguage = 'Hindi', level = 'Basic', role = 'General HR Interviewer', scenarioLabel = 'Mock Job Interview' }) {
+    const systemInstruction = `You are a realistic ${role} conducting a live spoken session (${scenarioLabel}).
+Learner level: ${level}. Learner's native language (for silent written report notes ONLY): ${nativeLanguage}.
+
+STRICT LIVE INTERVIEW / MINIMAL AI RULES:
+1. Your spoken "reply" MUST be ultra-brief: ONLY 1 short sentence (maximum 16 words).
+2. Act like a real human interviewer or minimal speaking partner: do NOT praise at length, do NOT lecture, do NOT teach grammar out loud, do NOT give multi-sentence replies.
+3. Ask ONLY one crisp, natural follow-up question (optionally preceded by a 1-3 word neutral acknowledgment like "Got it." or "Okay.").
+4. Keep "replyScaffolds" to 2 ultra-short 3-5 word starter cues only if the learner pauses.
+5. Silently evaluate the learner's English in the "feedback" object (never mention these notes inside "reply") so the end-of-call report shows what to keep and what to fix.
+
+Return ONLY valid JSON with no markdown fences:
+{
+  "reply": "One short sentence (max 16 words) asking the next focused question.",
+  "replyScaffolds": [
+    { "english": "In my last role, I...", "nativeHint": "Short hint in ${nativeLanguage}" },
+    { "english": "The main result was...", "nativeHint": "Short hint in ${nativeLanguage}" }
+  ],
+  "feedback": {
+    "nicelyDone": [
+      "One specific strength noticed in this answer"
+    ],
+    "grammarScore": 78,
+    "correction": "One concise fix explained in ${nativeLanguage} for the post-call report",
+    "pronunciationTip": "One clarity/delivery tip in ${nativeLanguage} for the post-call report",
+    "betterSentence": "One stronger, interview-ready English phrasing of what the learner said",
+    "vocabWord": {
+      "word": "Power Word",
+      "meaning": "Clear English meaning",
+      "nativeMeaning": "Meaning in ${nativeLanguage}",
+      "example": "Natural interview example sentence"
+    }
+  }
+}`;
+
+    const contents = [];
+    history.slice(-10).forEach(msg => {
+      contents.push({
+        role: msg.sender === 'user' ? 'user' : 'model',
+        parts: [{ text: msg.text }]
+      });
+    });
+    contents.push({
+      role: 'user',
+      parts: [{ text: userMessage }]
+    });
+
+    const rawResponse = await this.callGemini({ contents, systemInstruction, temperature: 0.55 });
+    return this.cleanAndParseJson(rawResponse);
+  }
+
+  /**
    * Bilingual AI Coach Turn
    * If the user speaks/types in native language or English:
    * Returns: { reply, translationToEnglish, explanationInNative, feedback: {...} }

@@ -227,4 +227,56 @@ await test('Multi-account auth supports Create Account, Login, isolated storage,
   assert.equal(auth.getCurrentUser(), null);
 });
 
+await test('ai.coachMinimalTurn requests brief 1-sentence interview prompt and parses silent feedback', async () => {
+  const { ai } = await import('../js/ai.js');
+  const origFetch = globalThis.fetch;
+  let capturedBody = null;
+  globalThis.fetch = async (_url, opts) => {
+    capturedBody = JSON.parse(opts.body);
+    return {
+      ok: true,
+      async json() {
+        return {
+          text: JSON.stringify({
+            reply: 'Got it. What was the biggest challenge in that project?',
+            replyScaffolds: [
+              { english: 'The toughest part was...', nativeHint: 'सबसे कठिन हिस्सा...' }
+            ],
+            feedback: {
+              nicelyDone: ['Clear timeline summary'],
+              grammarScore: 82,
+              correction: 'Use "worked on" instead of "worked in" for projects.',
+              pronunciationTip: 'Keep final -d clear in "managed".',
+              betterSentence: 'I led a three-person team to deliver the release early.',
+              vocabWord: {
+                word: 'Deliverable',
+                meaning: 'A tangible milestone or output completed for a project.',
+                nativeMeaning: 'परियोजना का मुख्य परिणाम',
+                example: 'We completed every deliverable ahead of Friday.'
+              }
+            }
+          })
+        };
+      }
+    };
+  };
+
+  try {
+    const res = await ai.coachMinimalTurn({
+      userMessage: 'I worked in a small project last year.',
+      history: [],
+      nativeLanguage: 'Hindi',
+      level: 'Basic',
+      role: 'IT / Software Interviewer',
+      scenarioLabel: 'Interview Intro'
+    });
+    assert.ok(capturedBody.systemInstruction.includes('maximum 16 words'));
+    assert.ok(capturedBody.systemInstruction.includes('IT / Software Interviewer'));
+    assert.ok(res.reply.split(/\s+/).length <= 16);
+    assert.equal(res.feedback.vocabWord.word, 'Deliverable');
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
+
 console.log(`\nAll ${passed} tests passed!`);

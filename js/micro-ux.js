@@ -217,6 +217,8 @@ export function renderSessionReceipt({
   savedWords,
   bestUpgrade,
   streak,
+  sessionStrengths = [],
+  sessionFixes = [],
   onDone,
   onPracticeAgain
 }) {
@@ -261,6 +263,31 @@ export function renderSessionReceipt({
         <div style="font-size: var(--text-base); line-height: 1.6; color: var(--color-navy);">
           ${renderInlineDiff(bestUpgrade.original, bestUpgrade.better)}
         </div>
+      </div>
+    ` : ''}
+
+    ${(sessionStrengths.length || sessionFixes.length) ? `
+      <div class="receipt-section" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--space-4);">
+        ${sessionStrengths.length ? `
+          <div>
+            <div style="font-size: var(--text-xs); font-weight: 700; color: var(--color-green-hover); text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
+              What Went Well
+            </div>
+            <ul style="margin: 0; padding-inline-start: 18px; font-size: var(--text-sm); color: var(--color-navy); display: grid; gap: 4px;">
+              ${sessionStrengths.slice(-4).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
+        ${sessionFixes.length ? `
+          <div>
+            <div style="font-size: var(--text-xs); font-weight: 700; color: #9c6504; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 6px;">
+              Key Interview Fixes
+            </div>
+            <ul style="margin: 0; padding-inline-start: 18px; font-size: var(--text-sm); color: var(--color-navy); display: grid; gap: 4px;">
+              ${sessionFixes.slice(-4).map(f => `<li>${escapeHtml(f)}</li>`).join('')}
+            </ul>
+          </div>
+        ` : ''}
       </div>
     ` : ''}
 

@@ -184,6 +184,10 @@
 
 .mode-switch-bar {
   display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 2px;
+  max-width: 100%;
   background: rgba(255, 255, 255, 0.1);
   border: 1px solid rgba(255, 255, 255, 0.14);
   padding: 3px;
@@ -191,7 +195,7 @@
 }
 
 .mode-switch-btn {
-  padding: 0.35rem 0.85rem;
+  padding: 0.35rem 0.78rem;
   min-height: 36px;
   border-radius: var(--radius-full);
   border: none;
@@ -199,8 +203,20 @@
   color: #c5d6e8;
   font-size: var(--text-xs);
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: all var(--transition-fast);
+}
+
+@media (max-width: 560px) {
+  .mode-switch-bar {
+    border-radius: var(--radius-lg);
+    width: 100%;
+  }
+  .mode-switch-btn {
+    padding: 0.35rem 0.62rem;
+    font-size: 0.72rem;
+  }
 }
 
 .mode-switch-btn.active {

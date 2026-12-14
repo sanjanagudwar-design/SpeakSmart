@@ -29,9 +29,13 @@ export function renderSpeakRoom(router, params = {}) {
   const container = document.createElement('div');
   container.className = 'speaking-room view-enter';
 
-  let coachMode = params?.mode === 'bilingual' ? 'bilingual' : 'english';
+  let coachMode = params?.mode === 'bilingual'
+    ? 'bilingual'
+    : (params?.mode === 'minimal' ? 'minimal' : 'english');
   let activeScenario = APP_CONFIG.dailyScenarios.find(s => s.id === params?.scenarioId) || APP_CONFIG.dailyScenarios[0];
   let bilingualMicLang = 'native'; // 'native' or 'en'
+  const INTERVIEW_ROLES = ['General HR', 'IT / Software', 'BPO / Support', 'Banking & Sales', 'Teaching'];
+  let interviewRole = 'General HR';
 
   let isListening = false;
   let isAiSpeaking = false;
@@ -55,6 +59,8 @@ export function renderSpeakRoom(router, params = {}) {
 
   const sessionStartedAt = Date.now();
   const sessionSavedWords = [];
+  const sessionStrengths = [];
+  const sessionFixes = [];
   let bestUpgrade = null;
 
   const data = storage.get();
@@ -80,15 +86,28 @@ export function renderSpeakRoom(router, params = {}) {
   const dayIndex = Math.floor((Date.now() - new Date(new Date().getFullYear(), 0, 0)) / 86400000);
   const wotd = APP_CONFIG.wordsOfTheDay[dayIndex % APP_CONFIG.wordsOfTheDay.length];
 
+  function getMinimalOpening(scenario) {
+    const map = {
+      'interview-intro': `Hello! Tell me briefly about yourself and the ${interviewRole} role you want.`,
+      'interview-strengths': 'Tell me about a real challenge you solved and what you learned.',
+      'work-update': 'Give me a quick 20-second update on your current task.',
+      'real-world': 'Go ahead — explain what you need help with today.',
+      'storytelling': 'Tell me briefly about a memorable experience from recently.',
+      'daily-talk': 'Hi! How has your day been going so far?'
+    };
+    return map[scenario.id] || `Tell me about ${scenario.label} in your own words.`;
+  }
+
   function startScenario(scenario, shouldSpeak = true) {
     activeScenario = scenario;
-    conversationHistory = [{ sender: 'ai', text: scenario.opening }];
+    const openingText = coachMode === 'minimal' ? getMinimalOpening(scenario) : scenario.opening;
+    conversationHistory = [{ sender: 'ai', text: openingText }];
     currentFeedback = null;
     lastError = null;
     lastFailedMessage = null;
     lastUserEnglishRef = '';
     if (shouldSpeak) {
-      setTimeout(() => speakAiResponse(scenario.opening), 250);
+      setTimeout(() => speakAiResponse(openingText, coachMode === 'minimal'), 250);
     }
     renderDom();
   }
@@ -114,12 +133,14 @@ export function renderSpeakRoom(router, params = {}) {
     if (isSessionEnded) {
       container.innerHTML = '';
       const receipt = renderSessionReceipt({
-        title: `${activeScenario.label} (${coachMode === 'bilingual' ? `${nativeMeta.nativeName} Bridge` : 'English Coach'})`,
+        title: `${activeScenario.label} (${coachMode === 'minimal' ? `Live ${interviewRole} Mock Call` : (coachMode === 'bilingual' ? `${nativeMeta.nativeName} Bridge` : 'English Coach')})`,
         durationSeconds: Math.round((Date.now() - sessionStartedAt) / 1000),
         turnsCount: conversationHistory.filter(m => m.sender === 'user').length,
         savedWords: sessionSavedWords,
         bestUpgrade,
         streak: storage.get().stats.streak || 1,
+        sessionStrengths,
+        sessionFixes,
         onDone: () => {
           isSessionEnded = false;
           startScenario(activeScenario, false);
@@ -175,7 +196,10 @@ export function renderSpeakRoom(router, params = {}) {
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: var(--space-4);">
           <div class="mode-switch-bar" role="tablist" aria-label="Coach Mode">
             <button type="button" class="mode-switch-btn ${coachMode === 'english' ? 'active' : ''}" id="mode-eng-btn">
-              ${i18n.t('speakRoom.englishMode', 'English Immersion')}
+              ${i18n.t('speakRoom.englishMode', 'English Coach')}
+            </button>
+            <button type="button" class="mode-switch-btn ${coachMode === 'minimal' ? 'active' : ''}" id="mode-min-btn" title="AI speaks minimum — asks short 1-line interview or call questions">
+              Live Interview AI
             </button>
             <button type="button" class="mode-switch-btn ${coachMode === 'bilingual' ? 'active' : ''}" id="mode-bil-btn">
               ${nativeMeta.id === 'en' ? 'Guided English' : `${escapeHtml(nativeMeta.nativeName)} ${i18n.t('speakRoom.bilingualSuffix', '+ English')}`}
@@ -204,7 +228,7 @@ export function renderSpeakRoom(router, params = {}) {
         </div>
 
         <!-- Scenario Selector Pills (Daily Use, Job Interviews, Workplace & Calls) -->
-        <div class="scenario-strip" style="margin-bottom: var(--space-5);">
+        <div class="scenario-strip" style="margin-bottom: ${coachMode === 'minimal' ? 'var(--space-3)' : 'var(--space-5)'};">
           <button type="button" class="scenario-pill ${activeScenario.id === 'personal-focus' ? 'active' : ''}" id="personal-focus-pill" title="${escapeHtml(personalFocus.summary)}">
             ${ICONS.sparkle} Focus: ${escapeHtml(personalFocus.tag)}
           </button>
@@ -218,6 +242,19 @@ export function renderSpeakRoom(router, params = {}) {
             `;
           }).join('')}
         </div>
+
+        ${coachMode === 'minimal' ? `
+          <div style="display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; margin-bottom: var(--space-4);">
+            <span style="font-size: 0.72rem; font-weight: 700; color: var(--color-amber); text-transform: uppercase; letter-spacing: 0.04em;">
+              Interviewer Role:
+            </span>
+            ${INTERVIEW_ROLES.map(role => `
+              <button type="button" class="scenario-pill interview-role-btn ${role === interviewRole ? 'active' : ''}" data-role="${escapeHtml(role)}" style="min-height: 30px; padding: 2px 10px; font-size: 0.72rem;">
+                ${escapeHtml(role)}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
 
         <!-- Centerpiece Living Voice Orb -->
         <div style="text-align: center; padding-block: var(--space-2);">
@@ -268,21 +305,26 @@ export function renderSpeakRoom(router, params = {}) {
         </div>
       </section>
 
-      ${lastError ? `
-        <div class="alert-banner alert-danger" style="justify-content: space-between; align-items: center;">
-          <div style="display: flex; align-items: flex-start; gap: 8px;">
-            <span style="flex-shrink: 0; margin-top: 2px;">${ICONS.alert}</span>
-            <div>
-              <strong>AI is unavailable, try again.</strong>
-              <div style="font-size: var(--text-xs); margin-top: 2px;">${escapeHtml(lastError)}</div>
+      ${lastError ? (() => {
+        const isMicErr = /microphone|mic |speech|permission|device/i.test(lastError);
+        return `
+          <div class="alert-banner ${isMicErr ? 'alert-warning' : 'alert-danger'}" style="justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: flex-start; gap: 8px;">
+              <span style="flex-shrink: 0; margin-top: 2px;">${ICONS.alert}</span>
+              <div>
+                <strong>${isMicErr ? 'Microphone Notice' : 'AI is unavailable, try again.'}</strong>
+                <div style="font-size: var(--text-xs); margin-top: 2px;">${escapeHtml(lastError)}</div>
+              </div>
+            </div>
+            <div style="display: flex; gap: 6px; flex-shrink: 0;">
+              ${lastFailedMessage && !isMicErr ? `<button type="button" id="retry-ai-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retry</button>` : ''}
+              ${isMicErr
+                ? `<button type="button" id="dismiss-err-btn" class="btn btn-outline btn-sm">Dismiss</button>`
+                : `<button type="button" id="open-settings-btn" class="btn btn-navy btn-sm">Setup Key</button>`}
             </div>
           </div>
-          <div style="display: flex; gap: 6px; flex-shrink: 0;">
-            ${lastFailedMessage ? `<button type="button" id="retry-ai-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retry</button>` : ''}
-            <button type="button" id="open-settings-btn" class="btn btn-navy btn-sm">Setup Key</button>
-          </div>
-        </div>
-      ` : ''}
+        `;
+      })() : ''}
 
       ${showScaffolds && currentScaffolds.length ? `
         <div class="scaffolds-box">
@@ -365,8 +407,16 @@ export function renderSpeakRoom(router, params = {}) {
         </button>
       </div>
 
-      <!-- Coach Whisper Feedback (4-Part Craft Card) -->
-      ${currentFeedback ? `
+      <!-- Coach Whisper Feedback (4-Part Craft Card, held silently until Finish Call in Live Interview Mode) -->
+      ${coachMode === 'minimal' ? `
+        <div class="card" style="padding: var(--space-3) var(--space-4); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; background: #FAFDFC;">
+          <div style="display: flex; align-items: center; gap: 8px; font-size: var(--text-xs); color: var(--color-text-muted);">
+            <span style="color: var(--color-green); flex-shrink: 0;">${ICONS.briefcase}</span>
+            <span><strong>Live Minimal AI:</strong> Asks brief 1-line questions hands-free so you talk 85%+ of the time. Full notes appear on <strong>Finish Call</strong>.</span>
+          </div>
+          ${lastTurnWpm?.wpm ? `<span class="badge badge-navy">${lastTurnWpm.wpm} WPM &bull; ${escapeHtml(lastTurnWpm.label)}</span>` : ''}
+        </div>
+      ` : (currentFeedback ? `
         <div class="feedback-box">
           <div class="feedback-header">
             <span style="font-weight: 700; font-size: var(--text-sm); color: var(--color-navy); display: inline-flex; align-items: center; gap: 6px;">
@@ -447,7 +497,7 @@ export function renderSpeakRoom(router, params = {}) {
             ` : ''}
           </div>
         </div>
-      ` : ''}
+      ` : '')}
     `;
 
     attachEvents();
@@ -474,9 +524,36 @@ export function renderSpeakRoom(router, params = {}) {
       renderDom();
     });
 
+    container.querySelector('#mode-min-btn')?.addEventListener('click', () => {
+      coachMode = 'minimal';
+      handsFreeMode = true;
+      storage.update(d => { d.settings.handsFreeMode = true; });
+      if (!conversationHistory.some(m => m.sender === 'user')) {
+        const interviewPreferred = activeScenario.id === 'daily-talk'
+          ? (APP_CONFIG.dailyScenarios.find(s => s.id === 'interview-intro') || activeScenario)
+          : activeScenario;
+        cleanupAudio();
+        startScenario(interviewPreferred, true);
+      } else {
+        renderDom();
+      }
+    });
+
     container.querySelector('#mode-bil-btn')?.addEventListener('click', () => {
       coachMode = 'bilingual';
       renderDom();
+    });
+
+    container.querySelectorAll('.interview-role-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        interviewRole = btn.dataset.role;
+        if (!conversationHistory.some(m => m.sender === 'user')) {
+          cleanupAudio();
+          startScenario(activeScenario, true);
+        } else {
+          renderDom();
+        }
+      });
     });
 
     container.querySelector('#bil-mic-lang-btn')?.addEventListener('click', () => {
@@ -570,7 +647,12 @@ export function renderSpeakRoom(router, params = {}) {
 
     container.querySelector('#open-settings-btn')?.addEventListener('click', () => {
       cleanupAudio();
-      router.navigate('journey');
+      router.navigate('journey', true, { section: 'settings' });
+    });
+
+    container.querySelector('#dismiss-err-btn')?.addEventListener('click', () => {
+      lastError = null;
+      renderDom();
     });
 
     container.querySelectorAll('.replay-speech-btn').forEach(btn => {
@@ -802,19 +884,28 @@ export function renderSpeakRoom(router, params = {}) {
     const scenarioContext = `[Scenario: ${activeScenario.label} — ${activeScenario.promptHint}] `;
 
     try {
-      const aiResponse = coachMode === 'bilingual'
-        ? await ai.coachBilingualTurn({
+      const aiResponse = coachMode === 'minimal'
+        ? await ai.coachMinimalTurn({
             userMessage: `${scenarioContext}${message}`,
             history: conversationHistory,
             nativeLanguage: nativeMeta.name,
-            level: userLevel
+            level: userLevel,
+            role: `${interviewRole} Interviewer`,
+            scenarioLabel: activeScenario.label
           })
-        : await ai.coachEnglishTurn({
-            userMessage: `${scenarioContext}${message}`,
-            history: conversationHistory,
-            nativeLanguage: nativeMeta.name,
-            level: userLevel
-          });
+        : (coachMode === 'bilingual'
+            ? await ai.coachBilingualTurn({
+                userMessage: `${scenarioContext}${message}`,
+                history: conversationHistory,
+                nativeLanguage: nativeMeta.name,
+                level: userLevel
+              })
+            : await ai.coachEnglishTurn({
+                userMessage: `${scenarioContext}${message}`,
+                history: conversationHistory,
+                nativeLanguage: nativeMeta.name,
+                level: userLevel
+              }));
 
       if (!aiResponse || !aiResponse.reply) {
         throw new Error('AI returned an unexpected response.');
@@ -837,6 +928,15 @@ export function renderSpeakRoom(router, params = {}) {
       }
 
       currentFeedback = aiResponse.feedback;
+
+      if (Array.isArray(currentFeedback?.nicelyDone)) {
+        currentFeedback.nicelyDone.forEach(item => {
+          if (item && !sessionStrengths.includes(item)) sessionStrengths.push(item);
+        });
+      }
+      if (currentFeedback?.correction && !sessionFixes.includes(currentFeedback.correction)) {
+        sessionFixes.push(currentFeedback.correction);
+      }
 
       if (currentFeedback?.betterSentence) {
         bestUpgrade = { original: lastUserEnglishRef, better: currentFeedback.betterSentence };
