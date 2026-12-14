@@ -1,7 +1,7 @@
 # SpeakSmart: A Zero-Dependency, Privacy-First Voice Architecture for English Fluency, Minimalist Mock Interviews, and Pronunciation Analytics
 
 **Author:** Sanjana Gudwar (`sanjanagudwar@gmail.com`)  
-**Affiliation:** Independent Software Engineering & Educational Technology Research *(Add Department / Institution Name for academic submission)*  
+**Affiliation:** Independent Software Engineering & Educational Technology Research  
 **Version / Date:** v2.2 Technical White Paper — December 2026  
 **Source Repository:** https://github.com/sanjanagudwar-design/SpeakSmart  
 **Live Deployment:** https://sanjanagudwar-design.github.io/SpeakSmart/  
