@@ -1,7 +1,7 @@
 {
   "name": "speaksmart",
-  "version": "2.0.0",
-  "description": "Your AI English coach - Voice-first English speaking coach for Indian learners",
+  "version": "2.2.0",
+  "description": "Your AI English coach - Voice-first English-to-English speaking, pronunciation & mock interview studio",
   "main": "index.html",
   "type": "module",
   "scripts": {

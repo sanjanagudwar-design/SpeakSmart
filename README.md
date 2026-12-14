@@ -1,6 +1,6 @@
 # SpeakSmart 🎙️
 
-> **Your AI English coach** — A voice-first English speaking coach for Indian learners, bridging daily spoken fluency, clean pronunciation, and practical vocabulary from your native language.
+> **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-12A06B.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)
@@ -11,56 +11,52 @@
 
 ## 🌟 What SpeakSmart Does
 
-Most language apps trap learners behind menus and multiple-choice grammar quizzes. **SpeakSmart** opens straight into a calm **Daily Speaking Room** so learners practice speaking English regularly with an AI Coach—while getting clear explanations, reply hints, and translations in their own mother tongue.
+**SpeakSmart** removes translation lag by training you directly **English-to-English** across everyday conversations, job interviews, and targeted sound drills.
 
-- **Zero Login Friction:** Everything persists locally in versioned `localStorage` (`SPEAKSMART_V2`).
-- **Native Language Bridge:** Switch between **English UI** and **Native UI** anytime—including full **Right-to-Left (RTL)** support for Urdu.
-- **Resilient Voice Pipeline:** Uses the Web Speech API (`en-IN` and Indian native language codes) with automatic `MediaRecorder` + Gemini multimodal audio transcription fallback, plus typed input everywhere.
-
----
-
-## 🌐 Supported Languages
-
-| Language | Native Script | Speech Recognition Code | Layout Direction |
-| :--- | :--- | :--- | :--- |
-| **Marathi** | मराठी | `mr-IN` | LTR |
-| **Hindi** | हिन्दी | `hi-IN` | LTR |
-| **Punjabi** | ਪੰਜਾਬੀ | `pa-IN` | LTR |
-| **Telugu** | తెలుగు | `te-IN` | LTR |
-| **Tamil** | தமிழ் | `ta-IN` | LTR |
-| **Bengali** | বাংলা | `bn-IN` | LTR |
-| **Urdu** | اردو | `ur-IN` | **RTL (`dir="rtl"`)** |
-| **English** | English | `en-IN` | LTR |
+- **Guided Studio Flow:** **Splash → Welcome (`#/welcome`) → Login / Create Account + Footer (`#/auth`) → Studio Introduction & 6 Divided Workspaces (`#/home`)**, fully responsive across desktop and mobile (`390px+`).
+- **Multi-Account Local Profiles (`SPEAKSMART_V2_USER_<id>`):** Create accounts, switch profiles, log out cleanly, or try Guest mode—keeping each learner's streak, vocabulary, phrasing upgrades, and 5-skill radar completely isolated.
+- **Resilient Voice Pipeline:** Uses the Web Speech API (`en-IN`) with live `AudioContext` + `AnalyserNode` mic visualization, `MediaRecorder` + Gemini multimodal transcription fallback, and typed fallback everywhere.
 
 ---
 
-## ✨ Core Features
+## ✨ Divided Inside Studio Workspaces
 
-### 1. 🎙️ Speak — The Live Speaking Room
-- **Real-Time Acoustic Presence:** 60fps microphone volume visualizer (`AudioContext` + `AnalyserNode`) driving concentric rings around the mic stage.
-- **Real-Life Indian Scenarios:** *Daily Check-in*, *Work & Office*, *Job Interview*, *Real-Life Calls*, *Tell a Story*, plus smart **Personal Focus** recommendations generated from your past phrasing slips.
-- **English Immersion & Bilingual Bridge:** Toggle seamlessly inside the room between English-only conversation and `[Native Language] + English`.
-- **Hands-Free & Gentle Modes:** Enable **Hands-Free** to auto-open your mic after the coach finishes speaking, or **Gentle Mode** for slower `0.80x` speech with zero red strike-through marks.
-- **Micro-Craft Details:**
-  - **Tap-Any-Word** inside AI replies for slow `0.78x` pronunciation, native meaning, and 1-tap saving.
-  - **"Need help replying?"** contextual English starters with native hints.
-  - **Inline Visual Grammar Diff** + pronunciation tip + auto-saved vocabulary word after each turn.
-  - **Session Receipt** summary card on **Finish Call**, plus desktop `Space` shortcut to toggle the mic.
+### 1. 🏠 Home Hub & 5-Skill Readiness Radar (`#/home`)
+- **Studio Introduction:** Personal greeting, daily streak, spoken minutes tracker, and quick 3-step guide.
+- **6 Divided Launch Cards:** Direct access to every focused workspace.
+- **5-Skill English Readiness Radar:** Tracks **Fluency & Flow**, **Vocabulary Range**, **Pronunciation Clarity**, **Grammar Accuracy**, and **Speaking Confidence** alongside your **Average WPM Pace** and track completion.
 
-### 2. 🎯 Sound Lab — Pronunciation & Shadowing
-- **Indian-Accent Clarity Drills:** *V vs W Contrast*, *TH Sound (`/θ/` and `/ð/`)*, *SH vs S Clarity*, and *Workplace Rhythm* with clickable **Syllable Stress Guides** (`op-er-TOO-ni-tee`, `uh-PREE-shee-ayt`, `WENZ-day`).
-- **Echo Dialogues:** 2-line workplace and everyday shadowing practice.
-- **Test Your Own Sentence:** Speak or type any real-life English line and see word-by-word diffs plus an **Estimated** clarity score.
+### 2. 🎙️ AI Speaking Coach (`#/speak`)
+- **Daily Conversation Tracks:** *Daily Check-in*, *Tell a Story*, *Office Standup*, *Real-Life Calls*, *Interview Intro*, plus smart **Personal Focus** practice from your past phrasing notes.
+- **Craft Coaching After Each Turn:** Live recording timer, Words Per Minute (WPM) pace badge, `"Nicely Done"` highlights, inline visual grammar diff, pronunciation tip, saved power word, and **Play My Voice** self-audio replay.
+- **Tap-Any-Word & Scaffolds:** Tap any word in an AI reply for slow audio + definition, or open `"Need help replying?"` starters.
 
-### 3. 📖 Wordbook — Flashcards & Phrasing Notebook
-- **Audio Flashcards:** Interactive flip deck pairing spoken English pronunciation with native meanings and examples.
-- **Vocabulary Vault & Power Words:** Searchable saved words alongside curated high-impact workplace vocabulary.
-- **Phrasing Upgrades Notebook:** Ruled-paper log displaying inline diffs of your past spoken sentences vs. polished alternatives.
+### 3. 💼 Live Mock Interview AI (`#/interview`)
+- **Minimal-Speaking Interviewer:** Speaks **1 brief question at a time** (16 words max) with **Hands-Free: ON** so you do 85%+ of the talking—just like a real HR panel.
+- **5 Role Presets:** *General HR*, *IT / Software*, *BPO / Support*, *Banking & Sales*, and *Teaching*.
+- **Post-Call Report:** Silent coaching notes collect strengths and key fixes during the call and appear cleanly in your **Session Receipt** on **Finish Call**.
 
-### 4. 📈 Journey — Weekly Rhythm & Coach Help
-- **7-Day Speaking Rhythm:** Visual weekly activity tracker, daily speaking minutes goal, and custom task checklist.
-- **Ask a Doubt:** Grammar and phrasing Q&A supporting English, Hinglish, or your native language.
-- **Optional Level Calibration & Settings:** 5-question level check (`Beginner`, `Basic`, `Intermediate`), Coach Voice selector + preview, speaking speed control (`0.70x`–`1.20x`), language switching, local API testing key, and full progress reset.
+### 4. 🎯 Sound Lab (`#/sound-lab`)
+- **Clarity & Accent Drills:** *V vs W Contrast*, *TH Sound (`/θ/` and `/ð/`)*, *SH vs S Clarity*, and *Professional Workplace Rhythm* with clickable **Syllable Stress Guides** (`WENZ-day`, `op-er-TOO-ni-tee`).
+- **Echo Dialogues & Custom Sentence Tester:** Practice realistic 2-line workplace exchanges or speak any custom line—comparing **Play My Voice** against `0.72x` slow and natural playback plus an **Estimated** clarity score.
+
+### 5. 📖 Wordbook & Phrasing Vault (`#/wordbook`)
+- **+ Add Your Own Word:** Save custom words, meanings, and example sentences straight into your vault.
+- **Live Filtered Vault & CSV Export:** Search words, meanings, or examples cleanly without focus loss.
+- **Audio Flashcards & Phrasing Notebook:** Flip cards (`←` / `→` / `Space` / `H`) and review ruled-paper grammar upgrades from past sessions.
+
+### 6. 📈 Journey (`#/journey`)
+- **7-Day Speaking Rhythm & Custom Daily Goals**
+- **English Doubt Solver:** Clear English-to-English explanations, workplace phrasing examples, and common mistake warnings.
+- **5-Question Level Check:** Calibrates `Beginner`, `Basic`, or `Intermediate`.
+- **Settings & Backup:** Voice speed (`0.70x`–`1.20x`), preferred coach voice preview, optional local Gemini testing key, JSON export (API key excluded), and progress reset.
+
+---
+
+## 🎨 Brand & Typography
+
+- **Palette:** Navy `#0B2545`, Green `#12A06B`, Amber `#F4B63F`, Studio Background `#F4F8F7`, White Cards, Muted `#4A5D73`.
+- **Typography:** Clean humanist geometric pairing—**Outfit** for display headings/wordmark and **DM Sans** for body text & UI controls.
 
 ---
 
@@ -68,18 +64,22 @@ Most language apps trap learners behind menus and multiple-choice grammar quizze
 
 ```text
 speaksmart/
-├── index.html                   # PWA-ready SPA shell
+├── index.html                   # PWA-ready SPA shell (Outfit + DM Sans fonts)
 ├── manifest.json                # Installable web app manifest (192px & 512px PNG icons)
 ├── sw.js                        # Offline shell & Wordbook service worker
 ├── dev-server.mjs               # Local Node server with /api/gemini parity
 ├── netlify.toml                 # Netlify redirects & security headers
-├── icons/                       # Generated 192x192 & 512x512 SpeakSmart PNG icons
+├── icons/                       # SpeakSmart 192x192 & 512x512 PNG icons
 ├── test/
 │   └── run-tests.mjs            # Zero-dependency automated test suite (npm test)
 ├── netlify/functions/gemini.js  # Secure Gemini Flash serverless endpoint
-├── css/                         # Design tokens, studio layout, components, RTL
-├── js/                          # Modular ESM app, speech, audio meter, micro-UX, views
-└── locales/                     # en, hi, mr, pa, te, ta, bn, ur (RTL)
+├── css/                         # Design tokens, responsive studio layout, components, RTL
+├── js/
+│   ├── app.js, auth.js, ai.js   # Studio router, multi-account auth, Gemini gateway
+│   ├── config.js, storage.js    # Non-exam scenarios, per-user isolated localStorage
+│   ├── micro-ux.js, speech.js   # Visual diff, 5-axis SVG radar, WPM, Web Speech/Recorder, Footer
+│   └── views/                   # splash, welcome, auth, home, speak-room, interview, sound-lab, wordbook, journey
+└── locales/                     # Locale assets
 ```
 
 ---
@@ -91,7 +91,6 @@ speaksmart/
   - `GEMINI_API_KEY`: Your Google Gemini API key (held server-side).
   - `GEMINI_MODEL`: Supported Gemini Flash model (defaults to `gemini-2.5-flash`).
   - `ALLOWED_ORIGIN`: Optional CORS origin restriction for production (defaults to `*`).
-- **Structured JSON Reliability:** Requests to Gemini enforce `responseMimeType: "application/json"` with a `2048`-token output budget for coaching turns.
 - **Honest Error States:** Never swaps in fake canned AI responses when offline or unconfigured—always displays a clear retryable notice.
 
 ---
