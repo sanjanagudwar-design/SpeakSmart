@@ -395,7 +395,7 @@ export function renderSkillRadarSvg(skills = {}) {
 
   const labels = axes.map((a, i) => {
     const [lx, ly] = pointAt(i, 1.24);
-    return `<text x="${lx}" y="${ly}" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#0B2545" text-anchor="middle" dominant-baseline="middle">${escapeHtml(a.label)}</text>`;
+    return `<text x="${lx}" y="${ly}" font-family="'DM Sans', sans-serif" font-size="11" font-weight="700" fill="#0B2545" text-anchor="middle" dominant-baseline="middle">${escapeHtml(a.label)}</text>`;
   }).join('');
 
   return `

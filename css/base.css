@@ -2,8 +2,6 @@
  * SpeakSmart - Base & Typography Styles
  */
 
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&family=Noto+Nastaliq+Urdu:wght@400;700&display=swap');
-
 *, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
@@ -39,8 +37,8 @@ h1, h2, h3, h4, h5, h6, .serif-heading {
   font-family: var(--font-serif);
   font-weight: 700;
   color: var(--color-navy);
-  line-height: 1.24;
-  letter-spacing: -0.015em;
+  line-height: 1.22;
+  letter-spacing: -0.02em;
 }
 
 h1 { font-size: clamp(1.75rem, 4vw, 2.45rem); }

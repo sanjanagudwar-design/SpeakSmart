@@ -10,7 +10,7 @@
 
 [dir="rtl"] body,
 .rtl-layout body {
-  font-family: 'Noto Nastaliq Urdu', 'Plus Jakarta Sans', 'Inter', sans-serif;
+  font-family: 'DM Sans', sans-serif;
   line-height: 1.9;
 }
 
@@ -19,7 +19,7 @@
 [dir="rtl"] h2,
 [dir="rtl"] h3,
 [dir="rtl"] h4 {
-  font-family: 'Noto Nastaliq Urdu', 'Playfair Display', serif;
+  font-family: 'Outfit', 'DM Sans', sans-serif;
   line-height: 1.85;
 }
 
