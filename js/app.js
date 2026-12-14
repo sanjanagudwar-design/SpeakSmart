@@ -11,7 +11,7 @@ import { i18n } from './i18n.js';
 import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { micMeter } from './audio-meter.js';
-import { ai, isPortfolioDemoActive } from './ai.js';
+import { ai, isPortfolioDemoActive, isOfflinePracticeEnabled } from './ai.js';
 import { renderDemoTourBanner } from './demo-tour.js';
 import { escapeHtml, renderFooter } from './micro-ux.js';
 
@@ -147,7 +147,7 @@ class AppRouter {
           <div class="topbar-controls">
             <button type="button" class="bridge-pill-btn" id="topbar-ai-status" title="AI connection status" style="border-color: ${this.aiHealth.ready ? 'var(--color-green-soft)' : '#f7dfa6'}; background: ${this.aiHealth.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)'}; color: ${this.aiHealth.ready ? 'var(--color-green-hover)' : '#8f5c04'};">
               <span style="width: 8px; height: 8px; border-radius: 50%; background: ${this.aiHealth.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span>
-              <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : 'AI Key')}</span>
+              <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key'))}</span>
             </button>
 
             <div class="topbar-dropdown-wrap" id="topbar-account-wrap">
@@ -308,7 +308,7 @@ async function bootstrap() {
         btn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
         btn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
         btn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
-        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${health.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : 'AI Key')}</span>`;
+        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${health.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key'))}</span>`;
       }
     }
   });

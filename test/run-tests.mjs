@@ -396,14 +396,23 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
     // 2. Without local key and outside demo mode, reject with clear message
     await assert.rejects(() => ai.coachEnglishTurn({ userMessage: 'Hello' }), /GitHub Pages/);
 
-    // 3. With user-provided localApiKey, route straight to generativelanguage.googleapis.com
+    // 3. With user-provided localApiKey, route straight to generativelanguage.googleapis.com?key=...
     storage.update(d => { d.settings.localApiKey = 'user_test_key_123'; });
     const directRes = await ai.coachEnglishTurn({ userMessage: 'Hello' });
     assert.equal(directRes.reply, 'Direct browser Gemini call worked!');
-    assert.ok(fetchedUrls.some(u => u.includes('generativelanguage.googleapis.com')));
-    assert.equal(fetchedHeaders['x-goog-api-key'], 'user_test_key_123');
+    assert.ok(fetchedUrls.some(u => u.includes('generativelanguage.googleapis.com') && u.includes('key=user_test_key_123')));
 
-    // 4. Inside Demo Mode (?demo=1), transcribeAudio works without calling network
+    // 4. Explicit opt-in Offline Practice Mode works with isOfflineSimulated=true and turns off cleanly
+    storage.update(d => {
+      d.settings.localApiKey = '';
+      d.settings.offlineMode = true;
+    });
+    const offlineRes = await ai.coachEnglishTurn({ userMessage: 'Hello offline coach' });
+    assert.equal(offlineRes.isOfflineSimulated, true);
+    assert.equal(offlineRes.isDemoSimulated, false);
+    storage.update(d => { d.settings.offlineMode = false; });
+
+    // 5. Inside Demo Mode (?demo=1), transcribeAudio works without calling network
     storage.update(d => { d.settings.localApiKey = ''; });
     globalThis.window.location.search = '?demo=1';
     storage.enableDemoScope();
@@ -414,7 +423,10 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
     globalThis.window.location.search = '';
     storage.exitDemoScope();
   } finally {
-    storage.update(d => { d.settings.localApiKey = ''; });
+    storage.update(d => {
+      d.settings.localApiKey = '';
+      d.settings.offlineMode = false;
+    });
     globalThis.window = prevWindow;
     globalThis.sessionStorage = prevSessionStorage;
     globalThis.fetch = origFetch;

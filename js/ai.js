@@ -29,6 +29,14 @@ function isStaticHosting() {
   }
 }
 
+export function isOfflinePracticeEnabled() {
+  try {
+    return Boolean(storage.get().settings?.offlineMode);
+  } catch (e) {
+    return false;
+  }
+}
+
 class AiService {
   constructor() {
     this.endpoint = APP_CONFIG.apiEndpoint;
@@ -67,12 +75,12 @@ class AiService {
   }
 
   /**
-   * Simulated demo responses are permitted ONLY when explicitly inside
-   * Portfolio Live Demo Mode (?demo=1 or Demo button) AND no live key is active.
-   * Normal mode NEVER falls back to canned replies.
+   * Simulated coaching is permitted ONLY when explicitly inside
+   * Portfolio Live Demo (?demo=1) OR explicitly opted-in Offline Practice Mode
+   * when no live Gemini key is configured. Normal mode NEVER fakes AI silently.
    */
   async shouldUseDemoSimulator() {
-    if (!isPortfolioDemoActive()) return false;
+    if (!isPortfolioDemoActive() && !isOfflinePracticeEnabled()) return false;
     if (Boolean(storage.get().settings.localApiKey)) return false;
     if (this.serverReady === null) {
       await this.checkHealth();
@@ -80,8 +88,16 @@ class AiService {
     return !this.serverReady;
   }
 
+  getSimulationFlags() {
+    const demo = isPortfolioDemoActive();
+    return {
+      isDemoSimulated: demo,
+      isOfflineSimulated: !demo && isOfflinePracticeEnabled()
+    };
+  }
+
   async hasLiveAiConfigured() {
-    if (isPortfolioDemoActive()) return true;
+    if (isPortfolioDemoActive() || isOfflinePracticeEnabled()) return true;
     if (Boolean(storage.get().settings.localApiKey)) return true;
     if (this.serverReady === null) {
       await this.checkHealth();
@@ -90,19 +106,23 @@ class AiService {
   }
 
   async callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig }) {
-    const url = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+    const cleanKey = encodeURIComponent(String(localKey || '').trim());
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${cleanKey}`;
     let res;
     try {
       res = await fetch(url, {
         method: 'POST',
         headers: {
-          'Content-Type': 'application/json',
-          'x-goog-api-key': localKey
+          'Content-Type': 'application/json'
         },
         body: JSON.stringify({
           contents,
           systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
-          generationConfig
+          generationConfig: {
+            ...generationConfig,
+            maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 0 }
+          }
         })
       });
     } catch (networkErr) {
@@ -127,7 +147,8 @@ class AiService {
     const localKey = storage.get().settings.localApiKey;
     const generationConfig = {
       temperature,
-      maxOutputTokens: 2048
+      maxOutputTokens: 4096,
+      thinkingConfig: { thinkingBudget: 0 }
     };
     if (responseMimeType) {
       generationConfig.responseMimeType = responseMimeType;
@@ -197,7 +218,7 @@ class AiService {
    */
   async coachEnglishTurn({ userMessage, history = [], level = 'Basic' }) {
     if (await this.shouldUseDemoSimulator()) {
-      return this.buildDemoCoachReply({ userMessage, history, level });
+      return { ...this.buildDemoCoachReply({ userMessage, history, level }), ...this.getSimulationFlags() };
     }
     const systemInstruction = `You are "SpeakSmart AI Coach", a warm, encouraging, 1-on-1 English speaking mentor.
 Learner level: ${level}.
@@ -262,7 +283,7 @@ Your response MUST be valid JSON formatted with no markdown fences, matching thi
    */
   async coachMinimalTurn({ userMessage, history = [], level = 'Basic', role = 'General HR Interviewer', scenarioLabel = 'Mock Job Interview' }) {
     if (await this.shouldUseDemoSimulator()) {
-      return this.buildDemoMinimalTurn({ userMessage, history, role, scenarioLabel });
+      return { ...this.buildDemoMinimalTurn({ userMessage, history, role, scenarioLabel }), ...this.getSimulationFlags() };
     }
     const systemInstruction = `You are a realistic ${role} conducting a live English spoken session (${scenarioLabel}).
 Learner level: ${level}. Language: 100% English-to-English.
@@ -419,7 +440,7 @@ Return ONLY a valid JSON object:
    */
   async generateInterviewReport({ industry, transcript, nativeLanguage = 'Hindi' }) {
     if (await this.shouldUseDemoSimulator()) {
-      return this.buildDemoInterviewReport({ industry, transcript });
+      return { ...this.buildDemoInterviewReport({ industry, transcript }), ...this.getSimulationFlags() };
     }
     const systemInstruction = `You are an expert HR evaluation panelist in India.
 Analyze the following mock interview transcript for the "${industry}" industry.
@@ -453,7 +474,7 @@ Return ONLY valid JSON:
    */
   async evaluatePronunciation({ targetSentence, userTranscript, phoneticScore }) {
     if (await this.shouldUseDemoSimulator()) {
-      return this.buildDemoPronunciationFeedback({ targetSentence, userTranscript, phoneticScore });
+      return { ...this.buildDemoPronunciationFeedback({ targetSentence, userTranscript, phoneticScore }), ...this.getSimulationFlags() };
     }
     const systemInstruction = `You are an encouraging English speech and pronunciation coach.
 Target sentence: "${targetSentence}"
@@ -484,7 +505,7 @@ Return ONLY valid JSON:
    */
   async solveDoubt({ question }) {
     if (await this.shouldUseDemoSimulator()) {
-      return this.buildDemoDoubtAnswer({ question });
+      return { ...this.buildDemoDoubtAnswer({ question }), ...this.getSimulationFlags() };
     }
     const systemInstruction = `You are "SpeakSmart Doubt Solver", a practical English speaking & grammar coach.
 Explain the learner's grammar, word-choice, or workplace phrasing question in simple, crystal-clear English (100% English-to-English) with practical everyday examples.
@@ -514,7 +535,7 @@ Return ONLY valid JSON:
    */
   async lookupWord({ word }) {
     if (await this.shouldUseDemoSimulator()) {
-      return this.buildDemoWordLookup({ word });
+      return { ...this.buildDemoWordLookup({ word }), ...this.getSimulationFlags() };
     }
     const systemInstruction = `Define the English word "${word}" concisely for an English learner using simple English only.
 Return ONLY valid JSON:

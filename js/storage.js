@@ -69,7 +69,8 @@ const DEFAULT_STATE = {
     preferredVoiceURI: '',
     gentleMode: false,
     handsFreeMode: false,
-    localApiKey: ''
+    localApiKey: '',
+    offlineMode: false
   }
 };
 

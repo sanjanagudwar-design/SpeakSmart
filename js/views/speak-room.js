@@ -13,7 +13,7 @@ import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
-import { ai, isPortfolioDemoActive } from '../ai.js';
+import { ai, isPortfolioDemoActive, isOfflinePracticeEnabled } from '../ai.js';
 import { ICONS } from '../icons.js';
 import { micMeter } from '../audio-meter.js';
 import {
@@ -169,8 +169,25 @@ export function renderSpeakRoom(router, params = {}) {
       </div>
     ` : '';
 
+    const isOfflineMode = !isPortfolioDemoActive() && isOfflinePracticeEnabled() && !storage.get().settings.localApiKey;
+    const offlineBanner = isOfflineMode ? `
+      <div class="alert-banner alert-warning" style="justify-content: space-between; align-items: center;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <span style="flex-shrink: 0;">${ICONS.alert}</span>
+          <div style="font-size: var(--text-xs);">
+            <strong>Offline Practice Mode:</strong> Simulated local English coach (not live Gemini AI). Add a Gemini key anytime for live AI.
+          </div>
+        </div>
+        <div style="display: flex; gap: 6px; flex-shrink: 0;">
+          <button type="button" id="offline-setup-key-btn" class="btn btn-navy btn-sm">Setup Key</button>
+          <button type="button" id="exit-offline-btn" class="btn btn-outline btn-sm">Exit Offline</button>
+        </div>
+      </div>
+    ` : '';
+
     container.innerHTML = `
       ${speechWarning}
+      ${offlineBanner}
 
       <!-- Calm Daily Rhythm Strip -->
       <div class="daily-rhythm-bar">
@@ -319,6 +336,7 @@ export function renderSpeakRoom(router, params = {}) {
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
               ${lastFailedMessage && !isMicErr ? `<button type="button" id="retry-ai-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retry</button>` : ''}
+              ${!isMicErr && !isPortfolioDemoActive() && !isOfflineMode ? `<button type="button" id="enable-offline-btn" class="btn btn-amber btn-sm">Practice Offline</button>` : ''}
               ${isMicErr
                 ? `<button type="button" id="dismiss-err-btn" class="btn btn-outline btn-sm">Dismiss</button>`
                 : `<button type="button" id="open-settings-btn" class="btn btn-navy btn-sm">Setup Key</button>`}
@@ -423,7 +441,7 @@ export function renderSpeakRoom(router, params = {}) {
               <span>Coach Notes (English-to-English)</span>
             </span>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-              ${currentFeedback.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : ''}
+              ${currentFeedback.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : (currentFeedback.isOfflineSimulated ? `<span class="badge badge-amber">Offline Coach</span>` : '')}
               ${lastTurnWpm?.wpm ? `<span class="badge badge-navy">${lastTurnWpm.wpm} WPM &bull; ${escapeHtml(lastTurnWpm.label)}</span>` : ''}
               <span class="badge badge-green">After Your Turn</span>
             </div>
@@ -633,6 +651,38 @@ export function renderSpeakRoom(router, params = {}) {
         lastFailedMessage = null;
         requestAiReply(msg, msgObj);
       }
+    });
+
+    container.querySelector('#enable-offline-btn')?.addEventListener('click', () => {
+      storage.update(d => { d.settings.offlineMode = true; });
+      const topPill = document.getElementById('topbar-ai-status');
+      if (topPill) {
+        topPill.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-amber);"></span><span class="ai-pill-label">Offline Mode</span>`;
+      }
+      if (lastFailedMessage) {
+        const msg = lastFailedMessage;
+        const msgObj = conversationHistory.find(m => m.sender === 'user' && m.text === msg);
+        lastError = null;
+        lastFailedMessage = null;
+        requestAiReply(msg, msgObj);
+      } else {
+        lastError = null;
+        renderDom();
+      }
+    });
+
+    container.querySelector('#exit-offline-btn')?.addEventListener('click', () => {
+      storage.update(d => { d.settings.offlineMode = false; });
+      const topPill = document.getElementById('topbar-ai-status');
+      if (topPill) {
+        topPill.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-amber);"></span><span class="ai-pill-label">AI Key</span>`;
+      }
+      renderDom();
+    });
+
+    container.querySelector('#offline-setup-key-btn')?.addEventListener('click', () => {
+      cleanupAudio();
+      router.navigate('journey', true, { section: 'settings' });
     });
 
     container.querySelector('#open-settings-btn')?.addEventListener('click', () => {
@@ -919,7 +969,9 @@ export function renderSpeakRoom(router, params = {}) {
         currentScaffolds = aiResponse.replyScaffolds;
       }
 
-      currentFeedback = aiResponse.feedback ? { ...aiResponse.feedback, isDemoSimulated: Boolean(aiResponse.isDemoSimulated) } : null;
+      currentFeedback = aiResponse.feedback
+        ? { ...aiResponse.feedback, isDemoSimulated: Boolean(aiResponse.isDemoSimulated), isOfflineSimulated: Boolean(aiResponse.isOfflineSimulated) }
+        : null;
 
       if (Array.isArray(currentFeedback?.nicelyDone)) {
         currentFeedback.nicelyDone.forEach(item => {

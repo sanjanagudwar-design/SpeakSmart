@@ -11,7 +11,7 @@ import { storage } from '../storage.js';
 import { auth } from '../auth.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
-import { ai } from '../ai.js';
+import { ai, isPortfolioDemoActive, isOfflinePracticeEnabled } from '../ai.js';
 import { ICONS } from '../icons.js';
 import { escapeHtml, renderSkillRadarSvg } from '../micro-ux.js';
 
@@ -253,9 +253,14 @@ export function renderJourney(router, params = {}) {
         </div>
 
         ${doubtError ? `
-          <div class="alert-banner alert-danger">
-            <span>${ICONS.alert}</span>
-            <div><strong>AI is unavailable, try again.</strong> ${escapeHtml(doubtError)}</div>
+          <div class="alert-banner alert-danger" style="justify-content: space-between; align-items: center;">
+            <div style="display: flex; align-items: flex-start; gap: 8px;">
+              <span>${ICONS.alert}</span>
+              <div><strong>AI is unavailable, try again.</strong> ${escapeHtml(doubtError)}</div>
+            </div>
+            ${!isPortfolioDemoActive() && !isOfflinePracticeEnabled() ? `
+              <button type="button" id="doubt-offline-btn" class="btn btn-amber btn-sm">Practice Offline</button>
+            ` : ''}
           </div>
         ` : ''}
 
@@ -263,7 +268,7 @@ export function renderJourney(router, params = {}) {
           <div class="card" style="border-inline-start: 4px solid var(--color-green);">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
               <div style="font-weight: 700; color: var(--color-navy);">"${escapeHtml(item.q)}"</div>
-              ${item.a?.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : ''}
+              ${item.a?.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : (item.a?.isOfflineSimulated ? `<span class="badge badge-amber">Offline Coach</span>` : '')}
             </div>
             <p style="color: var(--color-navy); margin-bottom: var(--space-3);">${escapeHtml(item.a.directAnswer)}</p>
             ${(item.a.englishExamples || []).map(ex => `
@@ -571,15 +576,45 @@ export function renderJourney(router, params = {}) {
         rate: storage.get().settings.speechRate || 0.95
       });
     });
-    container.querySelector('#save-key-btn')?.addEventListener('click', () => {
+    container.querySelector('#doubt-offline-btn')?.addEventListener('click', () => {
+      storage.update(d => { d.settings.offlineMode = true; });
+      doubtError = null;
+      const q = container.querySelector('#doubt-input')?.value.trim();
+      if (q) askDoubt(q);
+      else renderDom();
+    });
+    container.querySelector('#save-key-btn')?.addEventListener('click', async () => {
       const val = container.querySelector('#local-key-input').value.trim();
-      storage.update(d => { d.settings.localApiKey = val; });
-      keySavedNotice = true;
+      storage.update(d => {
+        d.settings.localApiKey = val;
+        if (val) d.settings.offlineMode = false;
+      });
+      keySavedNotice = Boolean(val);
+      const health = await ai.checkHealth();
+      router.aiHealth = health;
+      const topBtn = document.getElementById('topbar-ai-status');
+      if (topBtn) {
+        const label = health.ready ? 'AI Ready' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key');
+        topBtn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
+        topBtn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
+        topBtn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
+        topBtn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${label}</span>`;
+      }
       renderDom();
     });
-    container.querySelector('#clear-key-btn')?.addEventListener('click', () => {
+    container.querySelector('#clear-key-btn')?.addEventListener('click', async () => {
       storage.update(d => { d.settings.localApiKey = ''; });
       keySavedNotice = false;
+      const health = await ai.checkHealth();
+      router.aiHealth = health;
+      const topBtn = document.getElementById('topbar-ai-status');
+      if (topBtn) {
+        const label = health.ready ? 'AI Ready' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key');
+        topBtn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
+        topBtn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
+        topBtn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
+        topBtn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${label}</span>`;
+      }
       renderDom();
     });
     container.querySelector('#export-backup-btn')?.addEventListener('click', () => {
