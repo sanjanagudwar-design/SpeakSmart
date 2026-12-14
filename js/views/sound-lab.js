@@ -468,7 +468,16 @@ export function renderSoundLab() {
         micMeter.stop();
         stopLabRecTimer();
         isListening = false;
+        userAudioUrl = url || null;
         const elapsedSecs = labTurnStartTime ? Math.max(1, (Date.now() - labTurnStartTime) / 1000) : 0;
+
+        if (!(await ai.hasLiveAiConfigured())) {
+          if (elapsedSecs > 0) storage.addSpokenSeconds(elapsedSecs);
+          aiError = 'Microphone recorded your voice cleanly (tap Play My Voice above), but this browser blocked built-in live speech-to-text. Use Chrome or Edge for automatic word scoring.';
+          renderDom();
+          return;
+        }
+
         applyLabListeningUi(false, 'Analyzing speech...');
         try {
           const transcript = await ai.transcribeAudio(blob, mimeType, 'English (India)');

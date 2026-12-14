@@ -12,12 +12,7 @@ export function isPortfolioDemoActive() {
   if (typeof window === 'undefined') return false;
   try {
     const params = new URLSearchParams(window.location.search || '');
-    if (params.get('demo') === '1') return true;
-  } catch (e) {
-    // ignore URL parsing error
-  }
-  try {
-    return window.sessionStorage?.getItem('SPEAKSMART_DEMO_ACTIVE') === '1';
+    return params.get('demo') === '1';
   } catch (e) {
     return false;
   }
@@ -83,6 +78,15 @@ class AiService {
       await this.checkHealth();
     }
     return !this.serverReady;
+  }
+
+  async hasLiveAiConfigured() {
+    if (isPortfolioDemoActive()) return true;
+    if (Boolean(storage.get().settings.localApiKey)) return true;
+    if (this.serverReady === null) {
+      await this.checkHealth();
+    }
+    return this.serverReady === true;
   }
 
   async callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig }) {

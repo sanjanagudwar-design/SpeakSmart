@@ -6,7 +6,6 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { handler } from '../netlify/functions/gemini.js';
-import { handler as ttsHandler } from '../netlify/functions/tts.js';
 import { PronunciationAnalyzer, PRACTICE_SENTENCES, ECHO_DIALOGUES } from '../js/pronunciation.js';
 import { APP_CONFIG } from '../js/config.js';
 
@@ -312,7 +311,8 @@ await test('Portfolio Demo scope isolates data and enables labeled demo previews
     ai.serverReady = false;
     await assert.rejects(() => ai.coachEnglishTurn({ userMessage: 'Hello coach' }));
 
-    // 2. Activate Portfolio Demo via session/query
+    // 2. Activate Portfolio Demo strictly via ?demo=1 query
+    globalThis.window.location.search = '?demo=1';
     storage.enableDemoScope();
     assert.equal(isPortfolioDemoActive(), true);
     assert.equal(storage.get().profile.name, 'Demo Visitor');
@@ -322,7 +322,8 @@ await test('Portfolio Demo scope isolates data and enables labeled demo previews
     assert.equal(demoReply.isDemoSimulated, true);
     assert.ok(demoReply.reply && demoReply.feedback?.vocabWord?.word);
 
-    // 3. Exit Demo cleanly restores prior normal storage without overwriting it
+    // 3. Normal URL (without ?demo=1) + Exit Demo cleanly restores normal storage
+    globalThis.window.location.search = '';
     storage.exitDemoScope();
     assert.equal(isPortfolioDemoActive(), false);
     assert.ok(storage.get().vocabulary.some(v => v.word === 'Persevere'));
@@ -402,13 +403,15 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
     assert.ok(fetchedUrls.some(u => u.includes('generativelanguage.googleapis.com')));
     assert.equal(fetchedHeaders['x-goog-api-key'], 'user_test_key_123');
 
-    // 4. Inside Demo Mode, transcribeAudio works without calling network
+    // 4. Inside Demo Mode (?demo=1), transcribeAudio works without calling network
     storage.update(d => { d.settings.localApiKey = ''; });
+    globalThis.window.location.search = '?demo=1';
     storage.enableDemoScope();
     fetchedUrls = [];
     const transcript = await ai.transcribeAudio(null);
     assert.ok(transcript.length > 10);
     assert.equal(fetchedUrls.length, 0);
+    globalThis.window.location.search = '';
     storage.exitDemoScope();
   } finally {
     storage.update(d => { d.settings.localApiKey = ''; });
@@ -419,83 +422,29 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
   }
 });
 
-await test('ElevenLabs serverless TTS handler and SpeechEngine human voice selection work cleanly', async () => {
-  // 1. Health check GET /api/tts
-  const healthRes = await ttsHandler({ httpMethod: 'GET', headers: {} }, {});
-  assert.equal(healthRes.statusCode, 200);
-  const healthBody = JSON.parse(healthRes.body);
-  assert.equal(healthBody.ok, true);
-  assert.equal(healthBody.model, 'eleven_flash_v2_5');
-  assert.ok(healthBody.defaultVoiceId);
+await test('Video Walkthrough page (demo.html), 6-step Tour, and Natural Human Voice ranking work cleanly', async () => {
+  assert.ok(fs.existsSync('demo.html'), 'Missing demo.html video tour page');
 
-  // 2. Reject missing ElevenLabs key (401)
-  const prevKey = process.env.ELEVENLABS_API_KEY;
-  delete process.env.ELEVENLABS_API_KEY;
-  const noKeyRes = await ttsHandler({ httpMethod: 'POST', headers: {}, body: JSON.stringify({ text: 'Hello!' }) }, {});
-  if (prevKey !== undefined) process.env.ELEVENLABS_API_KEY = prevKey;
-  assert.equal(noKeyRes.statusCode, 401);
-  assert.equal(JSON.parse(noKeyRes.body).code, 'MISSING_ELEVENLABS_KEY');
+  const { DEMO_CHAPTERS } = await import('../js/demo-player.js');
+  assert.equal(DEMO_CHAPTERS.length, 6);
+  assert.deepEqual(
+    DEMO_CHAPTERS.map(c => c.route),
+    ['home', 'speak', 'interview', 'sound-lab', 'wordbook', 'journey']
+  );
 
-  // 3. Mock ElevenLabs audio/mpeg conversion (200)
-  const origFetch = globalThis.fetch;
-  globalThis.fetch = async (url, opts) => {
-    if (String(url).includes('api.elevenlabs.io/v1/text-to-speech/')) {
-      assert.equal(opts.headers['xi-api-key'], 'dummy_11labs_key');
-      return {
-        ok: true,
-        async arrayBuffer() {
-          return new Uint8Array([73, 68, 51, 4]).buffer; // minimal ID3 MP3 bytes
-        }
-      };
-    }
-    return origFetch(url, opts);
-  };
-
-  try {
-    const okRes = await ttsHandler({
-      httpMethod: 'POST',
-      headers: { 'x-elevenlabs-api-key': 'dummy_11labs_key' },
-      body: JSON.stringify({ text: 'Welcome back! Tell me about your day.', voiceId: 'EXAVITQu4vr4xnSDxMaL' })
-    }, {});
-    assert.equal(okRes.statusCode, 200);
-    const parsed = JSON.parse(okRes.body);
-    assert.equal(parsed.mimeType, 'audio/mpeg');
-    assert.equal(parsed.voiceId, 'EXAVITQu4vr4xnSDxMaL');
-    assert.ok(parsed.audioBase64.length > 0);
-  } finally {
-    globalThis.fetch = origFetch;
-  }
-
-  // 4. Config & SpeechEngine persona checks
-  assert.ok(Array.isArray(APP_CONFIG.elevenLabsVoices) && APP_CONFIG.elevenLabsVoices.length >= 4);
-  const { storage } = await import('../js/storage.js');
-  const { speech } = await import('../js/speech.js');
-
-  storage.update(d => {
-    d.settings.localElevenLabsKey = 'el_user_key_test';
-    d.settings.elevenLabsVoiceId = '9BWtsMINqrJLrRacOk9x';
-    d.settings.voiceProvider = 'auto';
-  });
-  assert.equal(speech.isElevenLabsActive(), true);
-  assert.equal(speech.getActivePersonaLabel(), 'Aria (11Labs Human)');
-
-  storage.update(d => { d.settings.voiceProvider = 'browser'; });
-  assert.equal(speech.isElevenLabsActive(), false);
-  assert.equal(speech.getActivePersonaLabel(), 'Browser Neural Voice');
-
-  storage.update(d => {
-    d.settings.voiceProvider = 'auto';
-    d.settings.localElevenLabsKey = '';
-    d.settings.elevenLabsVoiceId = 'EXAVITQu4vr4xnSDxMaL';
-  });
-
-  // 5. Guided Demo Tour steps cover all 6 core platform workspaces
   const { TOUR_STEPS } = await import('../js/demo-tour.js');
   assert.equal(TOUR_STEPS.length, 6);
   assert.deepEqual(
     TOUR_STEPS.map(s => s.route),
     ['home', 'speak', 'interview', 'sound-lab', 'wordbook', 'journey']
   );
+
+  const { speech } = await import('../js/speech.js');
+  const neuralScore = speech.scoreNaturalVoice({ name: 'Microsoft Neerja Online (Natural) - English (India)', lang: 'en-IN', localService: false });
+  const googleScore = speech.scoreNaturalVoice({ name: 'Google US English', lang: 'en-US', localService: false });
+  const roboticScore = speech.scoreNaturalVoice({ name: 'Microsoft Ravi Desktop - English (India)', lang: 'en-IN', localService: true });
+  assert.ok(neuralScore > roboticScore, 'Neural human voice must rank above legacy robotic SAPI voice');
+  assert.ok(googleScore > roboticScore, 'Google voice must rank above legacy robotic SAPI voice');
 });
 
 console.log(`\nAll ${passed} tests passed!`);

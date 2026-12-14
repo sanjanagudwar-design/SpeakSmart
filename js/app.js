@@ -288,16 +288,18 @@ class AppRouter {
 
 async function bootstrap() {
   const urlParams = new URLSearchParams(window.location.search || '');
-  const demoRequested = urlParams.get('demo') === '1' || isPortfolioDemoActive();
+  const demoRequested = urlParams.get('demo') === '1';
   if (demoRequested) {
     storage.enableDemoScope();
+  } else {
+    storage.exitDemoScope();
+    try { sessionStorage.removeItem('SPEAKSMART_DEMO_TOUR_HIDDEN'); } catch (e) { /* ignore */ }
   }
 
   await i18n.init();
   const savedVoice = storage.get().settings.preferredVoiceURI;
   if (savedVoice) speech.setPreferredVoiceURI(savedVoice);
   const router = new AppRouter();
-  speech.checkTtsHealth().catch(() => {});
   ai.checkHealth().then(health => {
     router.aiHealth = health;
     if (!router.isChromeHidden()) {

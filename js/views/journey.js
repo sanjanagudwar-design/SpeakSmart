@@ -356,62 +356,22 @@ export function renderJourney(router, params = {}) {
         </div>
 
         <div class="card">
-          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-4);">
-            <h3 style="margin: 0;">Human Coach Voice (ElevenLabs + Neural Fallback)</h3>
-            <span class="badge ${speech.isElevenLabsActive() ? 'badge-green' : 'badge-navy'}">
-              ${speech.isElevenLabsActive() ? 'ElevenLabs Human Voice Active' : 'Browser Neural Active'}
-            </span>
-          </div>
-
-          <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
-            <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px;">
-              Voice Engine Mode
-            </label>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <button type="button" class="btn btn-sm set-voice-provider-btn ${settings.voiceProvider !== 'browser' ? 'btn-navy' : 'btn-outline'}" data-provider="auto">
-                Auto (ElevenLabs Human Voice when connected)
-              </button>
-              <button type="button" class="btn btn-sm set-voice-provider-btn ${settings.voiceProvider === 'browser' ? 'btn-navy' : 'btn-outline'}" data-provider="browser">
-                Browser Neural Voice Only (Free)
-              </button>
-            </div>
-          </div>
-
-          <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
-            <label for="elevenlabs-voice-select" style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px;">
-              ElevenLabs Human Persona (Warm &amp; Natural)
-            </label>
-            <select id="elevenlabs-voice-select" class="chat-text-input" style="width: 100%; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md); min-height: 44px; margin-bottom: 10px;">
-              ${(APP_CONFIG.elevenLabsVoices || []).map(v => `
-                <option value="${escapeHtml(v.id)}" ${(settings.elevenLabsVoiceId || 'EXAVITQu4vr4xnSDxMaL') === v.id ? 'selected' : ''}>
-                  ${escapeHtml(v.name)} &mdash; ${escapeHtml(v.role)} (${escapeHtml(v.tone)})
-                </option>
-              `).join('')}
-            </select>
-            <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-bottom: 8px;">
-              Add your ElevenLabs API key below (or set <code>ELEVENLABS_API_KEY</code> on Netlify) so the coach speaks with an ultra-natural human voice instead of robotic browser TTS.
-            </p>
-            <div style="display: flex; gap: 8px; flex-wrap: wrap;">
-              <input type="password" id="elevenlabs-key-input" class="chat-text-input" style="flex: 1; min-width: 220px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md);" placeholder="Optional ElevenLabs API Key (xi-api-key)" value="${escapeHtml(settings.localElevenLabsKey || '')}" />
-              <button type="button" id="save-11labs-btn" class="btn btn-navy btn-sm">Save Voice Key</button>
-              ${settings.localElevenLabsKey ? `<button type="button" id="clear-11labs-btn" class="btn btn-outline btn-sm" style="color: var(--color-danger);">Clear</button>` : ''}
-            </div>
-          </div>
+          <h3 style="margin-bottom: var(--space-4);">Natural Human Coach Voice</h3>
 
           <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
             <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px;">
-              Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.95}</span>x)
+              Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.94}</span>x)
             </label>
-            <input type="range" id="speech-rate-slider" min="0.7" max="1.2" step="0.05" value="${settings.speechRate || 0.95}" style="width: 100%; accent-color: var(--color-green);" />
+            <input type="range" id="speech-rate-slider" min="0.7" max="1.2" step="0.05" value="${settings.speechRate || 0.94}" style="width: 100%; accent-color: var(--color-green);" />
           </div>
 
           <div>
             <label for="coach-voice-select" style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px;">
-              Fallback Browser Voice (Ranked Best Neural First)
+              Human Coach Voice (Natural &amp; Neural Voices Ranked First)
             </label>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
               <select id="coach-voice-select" class="chat-text-input" style="flex: 1; min-width: 220px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md); min-height: 44px;">
-                <option value="">Auto (Best Natural / Neural Voice)</option>
+                <option value="">Auto (Best Natural Human Voice)</option>
                 ${speech.getEnglishVoices().map(v => `
                   <option value="${escapeHtml(v.voiceURI)}" ${settings.preferredVoiceURI === v.voiceURI ? 'selected' : ''}>
                     ${escapeHtml(v.name)} (${escapeHtml(v.lang)})
@@ -420,7 +380,7 @@ export function renderJourney(router, params = {}) {
               </select>
               <button type="button" id="preview-voice-btn" class="btn btn-outline btn-sm">
                 ${ICONS.speaker}
-                <span>Preview Coach Voice</span>
+                <span>Preview Voice</span>
               </button>
             </div>
           </div>
@@ -594,25 +554,6 @@ export function renderJourney(router, params = {}) {
       await i18n.setUiInEnglish(false);
       renderDom();
     });
-    container.querySelectorAll('.set-voice-provider-btn').forEach(b => {
-      b.addEventListener('click', () => {
-        storage.update(d => { d.settings.voiceProvider = b.dataset.provider; });
-        renderDom();
-      });
-    });
-    container.querySelector('#elevenlabs-voice-select')?.addEventListener('change', (e) => {
-      storage.update(d => { d.settings.elevenLabsVoiceId = e.target.value; });
-    });
-    container.querySelector('#save-11labs-btn')?.addEventListener('click', () => {
-      const val = container.querySelector('#elevenlabs-key-input')?.value.trim() || '';
-      storage.update(d => { d.settings.localElevenLabsKey = val; });
-      keySavedNotice = true;
-      renderDom();
-    });
-    container.querySelector('#clear-11labs-btn')?.addEventListener('click', () => {
-      storage.update(d => { d.settings.localElevenLabsKey = ''; });
-      renderDom();
-    });
     container.querySelector('#speech-rate-slider')?.addEventListener('input', (e) => {
       const val = parseFloat(e.target.value);
       const lbl = container.querySelector('#rate-label');
@@ -645,7 +586,6 @@ export function renderJourney(router, params = {}) {
       const snapshot = JSON.parse(JSON.stringify(storage.get()));
       if (snapshot.settings) {
         delete snapshot.settings.localApiKey;
-        delete snapshot.settings.localElevenLabsKey;
       }
       const blob = new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json;charset=utf-8;' });
       const url = URL.createObjectURL(blob);

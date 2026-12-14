@@ -65,11 +65,8 @@ const DEFAULT_STATE = {
   mistakes: [],
   soundScores: {},
   settings: {
-    speechRate: 0.95,
+    speechRate: 0.94,
     preferredVoiceURI: '',
-    voiceProvider: 'auto',
-    elevenLabsVoiceId: 'EXAVITQu4vr4xnSDxMaL',
-    localElevenLabsKey: '',
     gentleMode: false,
     handsFreeMode: false,
     localApiKey: ''

@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+  <title>SpeakSmart — Interactive Video Walkthrough &amp; Platform Tour</title>
+  <meta name="description" content="Watch SpeakSmart in action and tour every workspace: AI Speaking Coach, Minimal Mock Interview, Sound Lab, Wordbook, and 5-Skill Readiness Radar.">
+  <meta name="theme-color" content="#0B2545">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400..600&family=Outfit:wght@500;600;700;800&display=swap">
+
+  <link rel="stylesheet" href="css/variables.css">
+  <link rel="stylesheet" href="css/base.css">
+  <link rel="stylesheet" href="css/components.css">
+  <style>
+    .demo-page {
+      min-height: 100vh;
+      background: var(--color-bg);
+      color: var(--color-navy);
+      padding-bottom: 56px;
+    }
+
+    .demo-topbar {
+      background: #ffffff;
+      border-bottom: 1px solid var(--color-card-border);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+    }
+
+    .demo-topbar-inner {
+      max-width: 1120px;
+      margin-inline: auto;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .demo-container {
+      max-width: 1120px;
+      margin-inline: auto;
+      padding: 28px 20px 0;
+    }
+
+    .demo-hero-head {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+      margin-bottom: 20px;
+    }
+
+    .video-cinema-card {
+      background: #081c36;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 24px 48px rgba(11, 37, 69, 0.22);
+      overflow: hidden;
+      margin-bottom: 28px;
+    }
+
+    .video-stage-viewport {
+      position: relative;
+      min-height: 390px;
+      padding: 28px;
+      background: radial-gradient(circle at top right, rgba(18, 160, 107, 0.2), transparent 52%),
+                  radial-gradient(circle at bottom left, rgba(244, 182, 63, 0.14), transparent 50%),
+                  #0b2545;
+      color: #ffffff;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .video-caption-bar {
+      background: rgba(8, 22, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .video-controls-bar {
+      background: #06162b;
+      padding: 14px 20px;
+      border-top: 1px solid rgba(255, 255, 255, 0.12);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .video-scrubber-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .video-progress-track {
+      flex: 1;
+      height: 8px;
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+      overflow: hidden;
+      cursor: pointer;
+    }
+
+    .video-progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #12A06B, #F4B63F);
+      width: 0%;
+      transition: width 0.25s linear;
+    }
+
+    .video-chapters-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chapter-chip {
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #d6e4f2;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      min-height: 32px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .chapter-chip.active {
+      background: #12A06B;
+      border-color: #12A06B;
+      color: #ffffff;
+    }
+
+    .scene-window {
+      background: #F4F8F7;
+      color: #0B2545;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+      animation: sceneFade 0.35s ease;
+    }
+
+    @keyframes sceneFade {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .tour-cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 16px;
+      margin-top: 16px;
+    }
+
+    .tour-stop-card {
+      background: #ffffff;
+      border: 1px solid var(--color-card-border);
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    @media (max-width: 640px) {
+      .video-stage-viewport { padding: 16px; min-height: 360px; }
+      .scene-window { padding: 14px; }
+    }
+  </style>
+</head>
+<body class="demo-page">
+  <header class="demo-topbar">
+    <div class="demo-topbar-inner">
+      <a href="./index.html" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
+        <svg viewBox="0 0 76 56" style="width: 44px; height: 32px;">
+          <path d="M 6 8 C 6 3.6 9.6 0 14 0 L 42 0 C 46.4 0 50 3.6 50 8 L 50 28 C 50 32.4 46.4 36 42 36 L 16 36 L 8 43 L 9.5 36 C 7.3 36 6 34.2 6 32 Z" fill="#12A06B"/>
+          <rect x="25" y="8" width="6" height="11" rx="3" fill="#FFFFFF"/>
+          <path d="M 21.5 14.5 C 21.5 18.2 24.4 21 28 21 C 31.6 21 34.5 18.2 34.5 14.5" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" fill="none"/>
+          <line x1="28" y1="21" x2="28" y2="26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+          <line x1="24" y1="26" x2="32" y2="26" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round"/>
+          <path d="M 28 17 C 28 12.6 31.6 9 36 9 L 66 9 C 70.4 9 74 12.6 74 17 L 74 37 C 74 41.4 70.4 45 66 45 L 61 45 L 63 52 L 53 45 L 36 45 C 31.6 45 28 41.4 28 37 Z" fill="#F4B63F"/>
+          <text x="51" y="37" font-family="Georgia, serif" font-weight="900" font-size="22" fill="#0B2545" text-anchor="middle">A</text>
+        </svg>
+        <div>
+          <div style="font-family: var(--font-heading); font-weight: 800; font-size: 1.2rem; line-height: 1.1;">
+            <span style="color: #0B2545;">Speak</span><span style="color: #12A06B;">Smart</span>
+          </div>
+          <div style="font-size: 0.76rem; color: #4A5D73;">Interactive Product Video &amp; Platform Tour</div>
+        </div>
+      </a>
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+        <a href="https://doi.org/10.5281/zenodo.25195138" target="_blank" rel="noopener noreferrer" class="btn btn-outline btn-sm">White Paper (DOI)</a>
+        <a href="./index.html" class="btn btn-primary btn-sm">Open SpeakSmart App &rarr;</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="demo-container" id="demo-player-mount"></main>
+
+  <script type="module" src="js/demo-player.js"></script>
+</body>
+</html>

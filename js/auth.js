@@ -81,10 +81,8 @@ class AuthManager {
   isDemoActive() {
     try {
       if (typeof window !== 'undefined') {
-        if (new URLSearchParams(window.location.search || '').get('demo') === '1') return true;
+        return new URLSearchParams(window.location.search || '').get('demo') === '1';
       }
-      const ss = typeof sessionStorage !== 'undefined' ? sessionStorage : (typeof window !== 'undefined' ? window.sessionStorage : null);
-      if (ss?.getItem('SPEAKSMART_DEMO_ACTIVE') === '1') return true;
     } catch (e) { /* ignore */ }
     return false;
   }
