@@ -4,7 +4,7 @@
 ### English-to-English Studio, Landing Overview, Footer & Divided Features
 - **Pure English-to-English Experience**: Switched all AI prompts, explanations, pronunciation tips, doubt solver guidance, and word definitions to clear plain English without multi-language UI friction.
 - **Refreshed Studio Typography (`Outfit` + `DM Sans`)**: Replaced heavy serif headings across cards, navigation, and landing copy with clean humanist geometric typography (`Outfit` display headings + `DM Sans` body text).
-- **Introduction Landing Page + Platform Information + Footer (`#/welcome`)**: Added a structured public entry page with navbar (`About Platform`, `Features`, `How It Works`, `Log In`, `Create Account`), hero SpeakSmart intro, platform breakdown cards, and a full branded `<footer>` across Landing, Auth, and inside workspaces.
+- **Introduction Landing Page + Platform Information + Footer (`#/welcome`)**: Added a structured public entry page with navbar (`About Platform`, `Features`, `How It Works`, `Log In`, `Create Account`), hero SpeakSmart intro, platform breakdown cards, and a full branded 5-column `<footer>` (callout bar, deep-linked Interview Tracks, quick tips, and expandable Privacy/Browser drawers).
 - **Divided Inside App Architecture**: Organized signed-in workspaces cleanly into **Home (`#/home` — Hub + 5-Skill Readiness Radar)**, **Speak AI (`#/speak`)**, **Mock Interview (`#/interview` — dedicated minimal-speaking Live Interview AI)**, **Sound Lab (`#/sound-lab`)**, **Wordbook (`#/wordbook`)**, and **Journey (`#/journey`)**.
 
 ## [2.1.0] - 2026-12-14

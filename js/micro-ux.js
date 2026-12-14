@@ -416,9 +416,32 @@ export function renderFooter(router, { isAuthenticated = false } = {}) {
   const footer = document.createElement('footer');
   footer.className = 'site-footer';
   footer.innerHTML = `
+    <div class="site-footer-cta-bar">
+      <div>
+        <div class="footer-cta-eyebrow">Daily English &amp; Career Readiness</div>
+        <h3 class="footer-cta-title">Five calm minutes of speaking beats hours of silent reading.</h3>
+        <div class="footer-trust-pills">
+          <span class="footer-trust-pill">Voice-First AI</span>
+          <span class="footer-trust-pill">WPM Pace &amp; Clarity</span>
+          <span class="footer-trust-pill">Self-Audio Replay</span>
+          <span class="footer-trust-pill">Private Local Storage</span>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        ${isAuthenticated ? `
+          <button type="button" class="btn btn-primary btn-sm" data-froute="interview">Practice Mock Interview</button>
+          <button type="button" class="btn btn-amber btn-sm" data-froute="speak">Open Speak AI</button>
+        ` : `
+          <button type="button" class="btn btn-primary btn-sm" data-froute="auth" data-ftab="signup">Create Free Account</button>
+          <button type="button" class="btn btn-amber btn-sm" data-froute="auth" data-ftab="login">Log In</button>
+        `}
+      </div>
+    </div>
+
     <div class="site-footer-inner">
       <div class="footer-brand-col">
-        <div class="brand-header" style="margin-bottom: 10px;">
+        <div class="brand-header" style="margin-bottom: 12px;">
           ${APP_CONFIG.logoSvg}
           <div class="brand-text-group">
             <div class="brand-wordmark" style="color: #ffffff;">
@@ -427,41 +450,66 @@ export function renderFooter(router, { isAuthenticated = false } = {}) {
             <span class="brand-tagline" style="color: #b7cadf;">${APP_CONFIG.tagline}</span>
           </div>
         </div>
-        <p style="font-size: var(--text-xs); color: #b7cadf; line-height: 1.6; max-width: 300px; margin: 0;">
-          Pure English-to-English AI voice coaching for daily confidence, clean pronunciation, and realistic job interviews.
+        <p class="footer-brand-desc">
+          SpeakSmart helps you think and speak directly in clear, natural English — combining 1-on-1 AI conversations, minimal-speaking mock interviews, syllable clarity drills, and a 5-skill readiness radar.
         </p>
+        <div class="footer-meta-badges">
+          <span class="footer-meta-badge">English-to-English</span>
+          <span class="footer-meta-badge">v2.2 Studio</span>
+        </div>
       </div>
 
       <div class="footer-links-col">
-        <div class="footer-col-title">Platform</div>
+        <div class="footer-col-title">Workspaces</div>
         <button type="button" class="footer-link-btn" data-froute="welcome">About SpeakSmart</button>
-        <button type="button" class="footer-link-btn" data-froute="home">Home Hub</button>
+        <button type="button" class="footer-link-btn" data-froute="home">Home Hub &amp; Radar</button>
         <button type="button" class="footer-link-btn" data-froute="speak">AI Speaking Coach</button>
         <button type="button" class="footer-link-btn" data-froute="interview">Live Mock Interview</button>
       </div>
 
       <div class="footer-links-col">
         <div class="footer-col-title">Practice Tools</div>
-        <button type="button" class="footer-link-btn" data-froute="sound-lab">Sound Lab</button>
-        <button type="button" class="footer-link-btn" data-froute="wordbook">Wordbook &amp; Upgrades</button>
-        <button type="button" class="footer-link-btn" data-froute="journey">Doubts &amp; Daily Tracker</button>
+        <button type="button" class="footer-link-btn" data-froute="sound-lab">Pronunciation &amp; Sound Lab</button>
+        <button type="button" class="footer-link-btn" data-froute="wordbook">Wordbook &amp; Flashcards</button>
+        <button type="button" class="footer-link-btn" data-froute="journey" data-fsec="doubt">English Doubt Solver</button>
+        <button type="button" class="footer-link-btn" data-froute="journey" data-fsec="level">5-Question Level Check</button>
+        <button type="button" class="footer-link-btn" data-froute="journey" data-fsec="habit">Daily Rhythm &amp; Tasks</button>
       </div>
 
       <div class="footer-links-col">
-        <div class="footer-col-title">Account</div>
+        <div class="footer-col-title">Interview Tracks</div>
+        <button type="button" class="footer-link-btn" data-froute="interview" data-fsc="interview-intro">HR Self-Introduction</button>
+        <button type="button" class="footer-link-btn" data-froute="interview" data-fsc="interview-strengths">Behavioral &amp; STAR Rounds</button>
+        <button type="button" class="footer-link-btn" data-froute="interview" data-fsc="work-update">Office Standup Updates</button>
+        <button type="button" class="footer-link-btn" data-froute="interview" data-fsc="real-world">Workplace &amp; Client Calls</button>
+      </div>
+
+      <div class="footer-links-col">
+        <div class="footer-col-title">Account &amp; Studio Tip</div>
         ${isAuthenticated ? `
-          <button type="button" class="footer-link-btn" data-froute="journey" data-fsec="settings">Account &amp; Voice Settings</button>
-          <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="login">Switch Account</button>
+          <button type="button" class="footer-link-btn" data-froute="journey" data-fsec="settings">Profile &amp; Voice Settings</button>
+          <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="login">Switch / Create Account</button>
         ` : `
           <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="login">Log In</button>
           <button type="button" class="footer-link-btn" data-froute="auth" data-ftab="signup">Create New Account</button>
         `}
+        <div class="footer-tip-box">
+          <strong>Quick Tip:</strong> Press <kbd class="footer-kbd">Space</kbd> in Speak AI or Mock Interview to toggle your mic. Voice recordings stay on your device.
+        </div>
       </div>
     </div>
 
+    <div id="footer-info-drawer" class="footer-info-drawer" hidden></div>
+
     <div class="site-footer-bottom">
-      <span>&copy; ${new Date().getFullYear()} ${APP_CONFIG.name}. English-to-English Voice Practice Platform.</span>
-      <span>Built for daily fluency, clarity &amp; interviews.</span>
+      <span>&copy; ${new Date().getFullYear()} ${APP_CONFIG.name}. Pure English-to-English AI Speaking Studio.</span>
+      <div class="footer-bottom-actions">
+        <button type="button" class="footer-bottom-btn" data-finfo="privacy">Privacy &amp; Data</button>
+        <span aria-hidden="true">&bull;</span>
+        <button type="button" class="footer-bottom-btn" data-finfo="audio">Mic &amp; Browser Support</button>
+        <span aria-hidden="true">&bull;</span>
+        <button type="button" class="footer-bottom-btn" id="footer-top-btn">Back to Top &uarr;</button>
+      </div>
     </div>
   `;
 
@@ -471,8 +519,35 @@ export function renderFooter(router, { isAuthenticated = false } = {}) {
       const params = {};
       if (btn.dataset.ftab) params.tab = btn.dataset.ftab;
       if (btn.dataset.fsec) params.section = btn.dataset.fsec;
+      if (btn.dataset.fsc) params.scenarioId = btn.dataset.fsc;
       router?.navigate(r, true, params);
     });
+  });
+
+  const infoDrawer = footer.querySelector('#footer-info-drawer');
+  const infoNotes = {
+    privacy: 'Privacy & Data: Your account profile, 5-skill readiness scores, vocabulary deck, and self-audio replays stay privately inside your browser storage. API keys entered for local testing are never exported in backups.',
+    audio: 'Mic & Browser Support: Live speech recognition works best in Google Chrome and Microsoft Edge. If unavailable or offline, SpeakSmart automatically falls back to MediaRecorder audio capture or typed practice.'
+  };
+
+  footer.querySelectorAll('[data-finfo]').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (!infoDrawer) return;
+      const key = btn.dataset.finfo;
+      const isSameOpen = !infoDrawer.hidden && infoDrawer.dataset.active === key;
+      if (isSameOpen) {
+        infoDrawer.hidden = true;
+        infoDrawer.dataset.active = '';
+      } else {
+        infoDrawer.textContent = infoNotes[key] || '';
+        infoDrawer.dataset.active = key;
+        infoDrawer.hidden = false;
+      }
+    });
+  });
+
+  footer.querySelector('#footer-top-btn')?.addEventListener('click', () => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   });
 
   return footer;
