@@ -21,7 +21,8 @@ import {
   renderInlineDiff,
   renderInteractiveWords,
   attachWordInspector,
-  renderSessionReceipt
+  renderSessionReceipt,
+  computeWpmStats
 } from '../micro-ux.js';
 
 export function renderSpeakRoom(router, params = {}) {
@@ -48,6 +49,9 @@ export function renderSpeakRoom(router, params = {}) {
   let lastError = null;
   let lastFailedMessage = null;
   let turnStartTime = 0;
+  let recTimerInterval = null;
+  let lastTurnWpm = null;
+  let activeAudioPlayer = null;
 
   const sessionStartedAt = Date.now();
   const sessionSavedWords = [];
@@ -199,16 +203,20 @@ export function renderSpeakRoom(router, params = {}) {
           </div>
         </div>
 
-        <!-- Scenario Selector Pills -->
+        <!-- Scenario Selector Pills (Daily Use, Job Interviews, Workplace & Calls) -->
         <div class="scenario-strip" style="margin-bottom: var(--space-5);">
           <button type="button" class="scenario-pill ${activeScenario.id === 'personal-focus' ? 'active' : ''}" id="personal-focus-pill" title="${escapeHtml(personalFocus.summary)}">
             ${ICONS.sparkle} Focus: ${escapeHtml(personalFocus.tag)}
           </button>
-          ${APP_CONFIG.dailyScenarios.map(sc => `
-            <button type="button" class="scenario-pill ${sc.id === activeScenario.id ? 'active' : ''}" data-sc="${sc.id}">
-              ${escapeHtml(sc.label)}
-            </button>
-          `).join('')}
+          ${APP_CONFIG.dailyScenarios.map(sc => {
+            const done = (latestStats.completedScenarios || []).includes(sc.id);
+            return `
+              <button type="button" class="scenario-pill ${sc.id === activeScenario.id ? 'active' : ''}" data-sc="${sc.id}" title="${escapeHtml(sc.track || '')}: ${escapeHtml(sc.promptHint)}">
+                ${done ? ICONS.check : ''}
+                <span>${escapeHtml(sc.label)}</span>
+              </button>
+            `;
+          }).join('')}
         </div>
 
         <!-- Centerpiece Living Voice Orb -->
@@ -239,6 +247,11 @@ export function renderSpeakRoom(router, params = {}) {
                       : (coachMode === 'bilingual'
                           ? `Tap mic to speak in ${bilingualMicLang === 'native' ? nativeMeta.nativeName : 'English'}`
                           : i18n.t('speakRoom.tapToSpeak', 'Tap the mic and speak in English'))))}
+          </div>
+
+          <div id="rec-timer-pill" class="recording-timer-pill" style="display: ${isListening ? 'inline-flex' : 'none'};">
+            <span class="rec-dot"></span>
+            <span id="rec-timer-text">00:00</span>
           </div>
 
           <div style="display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin-top: var(--space-3);">
@@ -303,6 +316,15 @@ export function renderSpeakRoom(router, params = {}) {
               ` : ''}
             </div>
 
+            ${msg.audioUrl ? `
+              <div>
+                <button type="button" class="self-replay-pill replay-user-audio-btn" data-url="${escapeHtml(msg.audioUrl)}" title="Hear your own recording">
+                  ${ICONS.speaker}
+                  <span>Play My Voice</span>
+                </button>
+              </div>
+            ` : ''}
+
             ${msg.userTranslation ? `
               <div class="native-trans-chip">
                 <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px;">
@@ -351,8 +373,22 @@ export function renderSpeakRoom(router, params = {}) {
               ${ICONS.lightbulb}
               <span>${i18n.t('speakRoom.coachNotes', 'Coach Notes')} (${escapeHtml(nativeMeta.nativeName)})</span>
             </span>
-            <span class="badge badge-green">After Your Turn</span>
+            <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
+              ${lastTurnWpm?.wpm ? `<span class="badge badge-navy">${lastTurnWpm.wpm} WPM &bull; ${escapeHtml(lastTurnWpm.label)}</span>` : ''}
+              <span class="badge badge-green">After Your Turn</span>
+            </div>
           </div>
+
+          ${Array.isArray(currentFeedback.nicelyDone) && currentFeedback.nicelyDone.length ? `
+            <div class="nicely-done-box">
+              <div style="font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--color-green-hover);">
+                Nicely Done
+              </div>
+              ${currentFeedback.nicelyDone.map(praise => `
+                <div class="nicely-done-item">${ICONS.check} <span>${escapeHtml(praise)}</span></div>
+              `).join('')}
+            </div>
+          ` : ''}
 
           ${currentFeedback.betterSentence && lastUserEnglishRef ? `
             <div style="background: #FAFDFC; border: 1px solid var(--color-card-border); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4);">
@@ -543,6 +579,18 @@ export function renderSpeakRoom(router, params = {}) {
       });
     });
 
+    container.querySelectorAll('.replay-user-audio-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (activeAudioPlayer) {
+          activeAudioPlayer.pause();
+          activeAudioPlayer = null;
+        }
+        speech.stopSpeaking();
+        activeAudioPlayer = new Audio(btn.dataset.url);
+        activeAudioPlayer.play().catch(() => {});
+      });
+    });
+
     container.querySelector('#mic-toggle-btn')?.addEventListener('click', toggleListening);
 
     const input = container.querySelector('#chat-text-input');
@@ -581,6 +629,31 @@ export function renderSpeakRoom(router, params = {}) {
     }, existingStream);
   }
 
+  function startRecTimer() {
+    stopRecTimer();
+    const pill = container.querySelector('#rec-timer-pill');
+    const txt = container.querySelector('#rec-timer-text');
+    if (pill) pill.style.display = 'inline-flex';
+    const started = Date.now();
+    const update = () => {
+      const secs = Math.floor((Date.now() - started) / 1000);
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      if (txt) txt.textContent = `${mm}:${ss}`;
+    };
+    update();
+    recTimerInterval = setInterval(update, 500);
+  }
+
+  function stopRecTimer() {
+    if (recTimerInterval) {
+      clearInterval(recTimerInterval);
+      recTimerInterval = null;
+    }
+    const pill = container.querySelector('#rec-timer-pill');
+    if (pill) pill.style.display = 'none';
+  }
+
   function applyListeningUiState(active, statusText) {
     const micBtn = container.querySelector('#mic-toggle-btn');
     const halo = container.querySelector('#mic-halo-wrap');
@@ -608,11 +681,12 @@ export function renderSpeakRoom(router, params = {}) {
     if (status && statusText) {
       status.innerText = statusText;
     }
+    if (active) startRecTimer();
+    else stopRecTimer();
   }
 
   function toggleListening() {
     if (isListening || speech.isListening) {
-      micMeter.stop();
       speech.stopListening(false);
       isListening = false;
       applyListeningUiState(false, 'Finishing...');
@@ -633,7 +707,6 @@ export function renderSpeakRoom(router, params = {}) {
       onStart: (mode) => {
         isListening = true;
         applyListeningUiState(true, mode === 'recorder' ? 'Recording voice... tap Stop when done' : 'Listening... speak naturally');
-        // Start acoustic meter AFTER recognition/recorder opens the mic so there is no hardware lock conflict
         if (mode === 'recorder' && speech.mediaStream) {
           startAcousticMeter(speech.mediaStream);
         } else {
@@ -646,22 +719,27 @@ export function renderSpeakRoom(router, params = {}) {
         const status = container.querySelector('#mic-status-label');
         if (status) status.innerText = `"${interim}"`;
       },
-      onResult: (finalText) => {
+      onResult: async (finalText) => {
         if (handledTurn) return;
         handledTurn = true;
-        micMeter.stop();
         isListening = false;
-        if (turnStartTime) {
-          storage.addSpokenSeconds((Date.now() - turnStartTime) / 1000);
+        stopRecTimer();
+        const elapsedSecs = turnStartTime ? Math.max(1, (Date.now() - turnStartTime) / 1000) : 0;
+        if (elapsedSecs > 0) {
+          storage.addSpokenSeconds(elapsedSecs);
         }
-        handleUserMessage(finalText);
+        lastTurnWpm = computeWpmStats(finalText, elapsedSecs);
+        const audioUrl = await micMeter.stopAndGetAudioUrl();
+        handleUserMessage(finalText, audioUrl);
       },
-      onRecordedAudio: async (blob, mimeType) => {
+      onRecordedAudio: async (blob, mimeType, url) => {
         if (handledTurn) return;
         handledTurn = true;
         micMeter.stop();
+        stopRecTimer();
         isListening = false;
         isProcessing = true;
+        const elapsedSecs = turnStartTime ? Math.max(1, (Date.now() - turnStartTime) / 1000) : 0;
         renderDom();
         const status = container.querySelector('#mic-status-label');
         if (status) status.innerText = 'Transcribing your voice...';
@@ -675,10 +753,11 @@ export function renderSpeakRoom(router, params = {}) {
             renderDom();
             return;
           }
-          if (turnStartTime) {
-            storage.addSpokenSeconds((Date.now() - turnStartTime) / 1000);
+          if (elapsedSecs > 0) {
+            storage.addSpokenSeconds(elapsedSecs);
           }
-          await handleUserMessage(transcript);
+          lastTurnWpm = computeWpmStats(transcript, elapsedSecs);
+          await handleUserMessage(transcript, url || null);
         } catch (err) {
           isProcessing = false;
           lastError = err.message || 'Could not transcribe voice recording. Check your Gemini API key in Journey > Settings.';
@@ -687,14 +766,16 @@ export function renderSpeakRoom(router, params = {}) {
       },
       onError: (err) => {
         micMeter.stop();
+        stopRecTimer();
         isListening = false;
         lastError = err.message || 'Microphone access issue.';
         renderDom();
       },
       onEnd: () => {
-        micMeter.stop();
-        isListening = false;
         if (!handledTurn && !isProcessing) {
+          micMeter.stop();
+          stopRecTimer();
+          isListening = false;
           applyListeningUiState(false, coachMode === 'bilingual'
             ? `Tap mic to speak in ${bilingualMicLang === 'native' ? nativeMeta.nativeName : 'English'}`
             : 'Tap the mic and speak in English');
@@ -703,11 +784,12 @@ export function renderSpeakRoom(router, params = {}) {
     });
   }
 
-  async function handleUserMessage(message) {
+  async function handleUserMessage(message, audioUrl = null) {
     lastError = null;
     lastFailedMessage = null;
     showScaffolds = false;
-    const userMsgObj = { sender: 'user', text: message, userTranslation: null };
+    if (!audioUrl) lastTurnWpm = null;
+    const userMsgObj = { sender: 'user', text: message, userTranslation: null, audioUrl };
     conversationHistory.push(userMsgObj);
     await requestAiReply(message, userMsgObj);
   }
@@ -779,6 +861,13 @@ export function renderSpeakRoom(router, params = {}) {
         });
       }
 
+      storage.recordTurnMetrics({
+        wpm: lastTurnWpm?.wpm || null,
+        wordCount: (lastUserEnglishRef || '').trim().split(/\s+/).filter(Boolean).length,
+        grammarScore: typeof currentFeedback?.grammarScore === 'number' ? currentFeedback.grammarScore : null,
+        scenarioId: activeScenario.id !== 'personal-focus' ? activeScenario.id : null
+      });
+
       isProcessing = false;
       renderDom();
 
@@ -839,9 +928,14 @@ export function renderSpeakRoom(router, params = {}) {
   }
 
   function cleanupAudio() {
+    stopRecTimer();
     if (autoListenTimer) {
       clearTimeout(autoListenTimer);
       autoListenTimer = null;
+    }
+    if (activeAudioPlayer) {
+      activeAudioPlayer.pause();
+      activeAudioPlayer = null;
     }
     micMeter.stop();
     speech.stopSpeaking();

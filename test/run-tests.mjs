@@ -87,10 +87,14 @@ await test('All 8 locale files exist, parse cleanly, and include complete v2 sec
 await test('Config, pronunciation drills, echo dialogues, and PWA assets are present', () => {
   assert.equal(APP_CONFIG.name, 'SpeakSmart');
   assert.equal(APP_CONFIG.languages.length, 7);
-  assert.ok(APP_CONFIG.dailyScenarios.length >= 5);
+  assert.equal(APP_CONFIG.dailyScenarios.length, 6);
+  const tracks = new Set();
   for (const sc of APP_CONFIG.dailyScenarios) {
-    assert.ok(sc.id && sc.label && sc.opening && sc.promptHint, `Invalid scenario ${sc.id}`);
+    assert.ok(sc.id && sc.track && sc.label && sc.opening && sc.promptHint, `Invalid scenario ${sc.id}`);
+    assert.ok(!/\b(ielts|toefl|pte)\b/i.test(`${sc.label} ${sc.track} ${sc.opening}`), `Scenario ${sc.id} should stay non-exam focused`);
+    tracks.add(sc.track);
   }
+  assert.ok(tracks.has('Daily English') && tracks.has('Job Interviews') && tracks.has('Workplace & Calls'));
   assert.ok(APP_CONFIG.wordsOfTheDay.length >= 4);
   for (const w of APP_CONFIG.wordsOfTheDay) {
     assert.ok(w.word && w.phonetic && w.partOfSpeech && w.meaning && w.example, `Invalid word ${w.word}`);
@@ -119,6 +123,55 @@ await test('Config, pronunciation drills, echo dialogues, and PWA assets are pre
     if (rel === '/') continue;
     assert.ok(fs.existsSync('.' + rel), `Missing sw.js cached asset: ${rel}`);
   }
+});
+
+await test('WPM pace analytics, 5-axis skill radar SVG, and Turn Metrics storage work accurately', async () => {
+  if (!globalThis.window) globalThis.window = {};
+  if (!globalThis.localStorage) {
+    const store = new Map();
+    globalThis.localStorage = {
+      getItem: (k) => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => { store.set(k, String(v)); },
+      removeItem: (k) => { store.delete(k); },
+      clear: () => { store.clear(); }
+    };
+  }
+
+  const { computeWpmStats, renderSkillRadarSvg } = await import('../js/micro-ux.js');
+  const { storage } = await import('../js/storage.js');
+
+  const pace = computeWpmStats('Hello my name is Rahul and I build web apps', 5);
+  assert.equal(pace.words, 10);
+  assert.equal(pace.wpm, 120);
+  assert.equal(pace.label, 'Natural Pace');
+
+  const slowPace = computeWpmStats('Hello there how are you', 10);
+  assert.equal(slowPace.wpm, 30);
+  assert.equal(slowPace.label, 'Calm & Careful');
+
+  const fastPace = computeWpmStats(Array(35).fill('word').join(' '), 10);
+  assert.equal(fastPace.wpm, 210);
+  assert.equal(fastPace.label, 'Quick Pace');
+
+  const svg = renderSkillRadarSvg({
+    fluency: 72,
+    vocabulary: 60,
+    grammar: 80,
+    pronunciation: 68,
+    confidence: 75
+  });
+  assert.ok(svg.includes('<svg') && svg.includes('<polygon') && svg.includes('Fluency') && svg.includes('Clarity'));
+
+  storage.recordTurnMetrics({
+    wpm: 120,
+    wordCount: 16,
+    grammarScore: 84,
+    scenarioId: 'interview-intro'
+  });
+  const data = storage.get();
+  assert.equal(storage.getAverageWpm(), 120);
+  assert.ok(data.stats.completedScenarios.includes('interview-intro'));
+  assert.ok(data.skills.grammar >= 40 && data.skills.fluency >= 40);
 });
 
 console.log(`\nAll ${passed} tests passed!`);

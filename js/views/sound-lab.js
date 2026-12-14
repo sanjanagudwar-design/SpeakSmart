@@ -11,7 +11,7 @@ import { ai } from '../ai.js';
 import { PRACTICE_SENTENCES, ECHO_DIALOGUES, PronunciationAnalyzer } from '../pronunciation.js';
 import { ICONS } from '../icons.js';
 import { micMeter } from '../audio-meter.js';
-import { escapeHtml } from '../micro-ux.js';
+import { escapeHtml, computeWpmStats } from '../micro-ux.js';
 
 export function renderSoundLab() {
   const container = document.createElement('div');
@@ -24,6 +24,11 @@ export function renderSoundLab() {
   let customSentence = 'I would like to share a quick update about our project timeline.';
   let isListening = false;
   let userTranscript = '';
+  let userAudioUrl = null;
+  let lastLabWpm = null;
+  let labTurnStartTime = 0;
+  let labRecTimerInterval = null;
+  let activeLabPlayer = null;
   let evaluationResult = null;
   let aiTips = null;
   let aiError = null;
@@ -179,9 +184,22 @@ export function renderSoundLab() {
           ${isListening ? i18n.t('speakRoom.listening', 'Listening... speak the sentence aloud') : i18n.t('soundLab.promptSpeak', 'Tap mic & repeat the sentence clearly')}
         </div>
 
+        <div id="lab-rec-timer-pill" class="recording-timer-pill light" style="display: ${isListening ? 'inline-flex' : 'none'};">
+          <span class="rec-dot"></span>
+          <span id="lab-rec-timer-text">00:00</span>
+        </div>
+
         ${userTranscript ? `
           <div style="background: var(--color-bg); border: 1px solid var(--color-card-border); padding: var(--space-3); border-radius: var(--radius-md); margin-top: var(--space-4); font-size: var(--text-sm);">
             <strong>Heard:</strong> "${escapeHtml(userTranscript)}"
+            ${userAudioUrl ? `
+              <div style="margin-top: 8px; display: flex; justify-content: center; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="play-my-voice-btn" class="self-replay-pill light" data-url="${escapeHtml(userAudioUrl)}" title="Hear your own recording">
+                  ${ICONS.speaker}
+                  <span>Play My Voice</span>
+                </button>
+              </div>
+            ` : ''}
           </div>
         ` : ''}
 
@@ -202,6 +220,11 @@ export function renderSoundLab() {
               <div style="font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-top: 6px;">
                 ${i18n.t('soundLab.estimatedClarity', 'Estimated Clarity')}
               </div>
+              ${lastLabWpm?.wpm && lastLabWpm.words >= 3 ? `
+                <div>
+                  <span class="badge badge-navy" style="margin-top: 8px;">${lastLabWpm.wpm} WPM &bull; ${escapeHtml(lastLabWpm.label)}</span>
+                </div>
+              ` : ''}
             </div>
 
             <div style="flex: 1; min-width: 240px;">
@@ -297,13 +320,56 @@ export function renderSoundLab() {
     });
 
     container.querySelector('#mic-toggle-btn')?.addEventListener('click', () => toggleListening(item));
+
+    container.querySelector('#play-my-voice-btn')?.addEventListener('click', (e) => {
+      const url = e.currentTarget.dataset.url;
+      if (!url) return;
+      if (activeLabPlayer) {
+        activeLabPlayer.pause();
+        activeLabPlayer = null;
+      }
+      speech.stopSpeaking();
+      activeLabPlayer = new Audio(url);
+      activeLabPlayer.play().catch(() => {});
+    });
   }
 
   function resetAttempt() {
     userTranscript = '';
+    userAudioUrl = null;
+    lastLabWpm = null;
     evaluationResult = null;
     aiTips = null;
     aiError = null;
+    if (activeLabPlayer) {
+      activeLabPlayer.pause();
+      activeLabPlayer = null;
+    }
+  }
+
+  function startLabRecTimer() {
+    stopLabRecTimer();
+    const pill = container.querySelector('#lab-rec-timer-pill');
+    const txt = container.querySelector('#lab-rec-timer-text');
+    if (pill) pill.style.display = 'inline-flex';
+    const started = Date.now();
+    const update = () => {
+      const secs = Math.floor((Date.now() - started) / 1000);
+      const mm = String(Math.floor(secs / 60)).padStart(2, '0');
+      const ss = String(secs % 60).padStart(2, '0');
+      if (txt) txt.textContent = `${mm}:${ss}`;
+    };
+    update();
+    labRecTimerInterval = setInterval(update, 500);
+  }
+
+  function stopLabRecTimer() {
+    if (labRecTimerInterval) {
+      clearInterval(labRecTimerInterval);
+      labRecTimerInterval = null;
+    }
+    const pill = container.querySelector('#lab-rec-timer-pill');
+    if (pill) pill.style.display = 'none';
   }
 
   function applyLabListeningUi(active, text) {
@@ -324,10 +390,14 @@ export function renderSoundLab() {
       }
     }
     if (status && text) status.innerText = text;
+    if (active) startLabRecTimer();
+    else stopLabRecTimer();
   }
 
-  async function processSpokenSentence(item, finalText) {
+  async function processSpokenSentence(item, finalText, elapsedSecs = 0, audioUrl = null) {
     userTranscript = finalText;
+    userAudioUrl = audioUrl || null;
+    lastLabWpm = elapsedSecs > 0 ? computeWpmStats(finalText, elapsedSecs) : null;
     evaluationResult = PronunciationAnalyzer.evaluate(item.sentence, finalText);
     storage.markPronunciationPracticed(item.category, evaluationResult.estimatedScore);
 
@@ -348,7 +418,6 @@ export function renderSoundLab() {
 
   function toggleListening(item) {
     if (isListening || speech.isListening) {
-      micMeter.stop();
       speech.stopListening(false);
       isListening = false;
       applyLabListeningUi(false, 'Checking pronunciation...');
@@ -357,6 +426,7 @@ export function renderSoundLab() {
 
     speech.stopSpeaking();
     aiError = null;
+    labTurnStartTime = Date.now();
     let handled = false;
 
     speech.startListening({
@@ -385,15 +455,20 @@ export function renderSoundLab() {
       onResult: async (finalText) => {
         if (handled) return;
         handled = true;
-        micMeter.stop();
         isListening = false;
-        await processSpokenSentence(item, finalText);
+        stopLabRecTimer();
+        const elapsedSecs = labTurnStartTime ? Math.max(1, (Date.now() - labTurnStartTime) / 1000) : 0;
+        if (elapsedSecs > 0) storage.addSpokenSeconds(elapsedSecs);
+        const audioUrl = await micMeter.stopAndGetAudioUrl();
+        await processSpokenSentence(item, finalText, elapsedSecs, audioUrl);
       },
-      onRecordedAudio: async (blob, mimeType) => {
+      onRecordedAudio: async (blob, mimeType, url) => {
         if (handled) return;
         handled = true;
         micMeter.stop();
+        stopLabRecTimer();
         isListening = false;
+        const elapsedSecs = labTurnStartTime ? Math.max(1, (Date.now() - labTurnStartTime) / 1000) : 0;
         applyLabListeningUi(false, 'Analyzing speech...');
         try {
           const transcript = await ai.transcribeAudio(blob, mimeType, 'English (India)');
@@ -402,7 +477,8 @@ export function renderSoundLab() {
             renderDom();
             return;
           }
-          await processSpokenSentence(item, transcript);
+          if (elapsedSecs > 0) storage.addSpokenSeconds(elapsedSecs);
+          await processSpokenSentence(item, transcript, elapsedSecs, url);
         } catch (err) {
           aiError = err.message || 'Could not transcribe audio.';
           renderDom();
@@ -410,12 +486,14 @@ export function renderSoundLab() {
       },
       onError: (err) => {
         micMeter.stop();
+        stopLabRecTimer();
         isListening = false;
         aiError = err.message || 'Microphone access error.';
         renderDom();
       },
       onEnd: () => {
         micMeter.stop();
+        stopLabRecTimer();
         isListening = false;
         if (!handled) {
           applyLabListeningUi(false, 'Tap mic & repeat the sentence clearly');

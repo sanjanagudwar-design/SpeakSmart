@@ -38,37 +38,49 @@ export const APP_CONFIG = {
     { id: 'ur', name: 'Urdu', nativeName: 'اردو', glyph: 'ا', greeting: 'آداب!', speechCode: 'ur-IN', dir: 'rtl' }
   ],
 
-  // Daily speaking scenarios for the Live Speaking Room
+  // Guided speaking tracks & daily scenarios (Daily Use, Job Interviews, Workplace & Calls)
   dailyScenarios: [
     {
       id: 'daily-talk',
+      track: 'Daily English',
       label: 'Daily Check-in',
       opening: 'Good to see you! Tell me in 2 or 3 English sentences: how has your day been so far, and what is one thing on your mind today?',
       promptHint: 'Casual everyday conversation about your routine and plans'
     },
     {
-      id: 'work-update',
-      label: 'Work & Office',
-      opening: 'Let us practice workplace clarity. Imagine I am your team lead — how would you explain what you are working on today or ask for one extra day?',
-      promptHint: 'Polite, confident workplace English for standups and managers'
-    },
-    {
-      id: 'interview-prep',
-      label: 'Job Interview',
-      opening: 'Welcome to a calm interview warm-up! Start by introducing yourself in 3 sentences: your background, one strength, and why you enjoy your field.',
-      promptHint: 'Clear, structured interview answers without memorizing scripts'
-    },
-    {
-      id: 'real-world',
-      label: 'Real-Life Calls',
-      opening: 'Let us practice a real phone call! Imagine you are calling customer support or a bank about an issue. Go ahead and explain what you need.',
-      promptHint: 'Booking, banking, doctor visits, and customer support calls'
-    },
-    {
       id: 'storytelling',
+      track: 'Daily English',
       label: 'Tell a Story',
       opening: 'Storytelling builds true fluency! Tell me about a memorable trip, movie, or family moment from recently — just speak naturally.',
       promptHint: 'Past-tense fluency and natural descriptive vocabulary'
+    },
+    {
+      id: 'interview-intro',
+      track: 'Job Interviews',
+      label: 'Interview Intro',
+      opening: 'Welcome to a calm interview warm-up! Introduce yourself in 3 sentences: your background, one key strength, and what kind of role excites you.',
+      promptHint: 'Clear, structured interview self-introduction without sounding memorized'
+    },
+    {
+      id: 'interview-strengths',
+      track: 'Job Interviews',
+      label: 'Tough HR Questions',
+      opening: 'Let us practice a classic interview question: "Tell me about a challenge or mistake you faced and how you handled it." Take your time and speak clearly.',
+      promptHint: 'STAR-style behavioral interview practice for IT, BPO, Banking, Sales, or Teaching'
+    },
+    {
+      id: 'work-update',
+      track: 'Workplace & Calls',
+      label: 'Office Standup',
+      opening: 'Let us practice workplace clarity. Imagine I am your manager — give a quick update on your work today or politely ask for one extra day.',
+      promptHint: 'Polite, confident workplace English for standups and managers'
+    },
+    {
+      id: 'real-world',
+      track: 'Workplace & Calls',
+      label: 'Real-Life Calls',
+      opening: 'Let us practice a real phone call! Imagine you are calling customer support, a bank, or a clinic to explain an issue. Go ahead and start the call.',
+      promptHint: 'Everyday phone calls for banking, support, appointments, and travel'
     }
   ],
 

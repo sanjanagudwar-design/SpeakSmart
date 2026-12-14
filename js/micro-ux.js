@@ -304,3 +304,79 @@ export function renderSessionReceipt({
 
   return wrapper;
 }
+
+/**
+ * Computes spoken Words Per Minute (WPM) and returns a friendly pace label.
+ */
+export function computeWpmStats(text, durationSeconds) {
+  const words = (text || '').trim().split(/\s+/).filter(Boolean).length;
+  if (words < 3 || !durationSeconds || durationSeconds < 1.2) {
+    return { wpm: null, label: null, words };
+  }
+  const wpm = Math.round((words / durationSeconds) * 60);
+  if (wpm < 25 || wpm > 240) {
+    return { wpm: null, label: null, words };
+  }
+  let label = 'Natural Pace';
+  if (wpm < 85) label = 'Calm & Careful';
+  else if (wpm > 155) label = 'Quick Pace';
+  return { wpm, label, words };
+}
+
+/**
+ * Generates a crisp 5-axis SVG Skill Radar Chart in SpeakSmart's Navy/Green/Amber palette.
+ */
+export function renderSkillRadarSvg(skills = {}) {
+  const axes = [
+    { key: 'fluency', label: 'Fluency', val: skills.fluency ?? 54 },
+    { key: 'vocabulary', label: 'Vocabulary', val: skills.vocabulary ?? 56 },
+    { key: 'confidence', label: 'Confidence', val: skills.confidence ?? 58 },
+    { key: 'pronunciation', label: 'Clarity', val: skills.pronunciation ?? 55 },
+    { key: 'grammar', label: 'Grammar', val: skills.grammar ?? 52 }
+  ];
+
+  const cx = 130;
+  const cy = 122;
+  const maxR = 78;
+  const count = axes.length;
+
+  const pointAt = (idx, ratio) => {
+    const angle = (-Math.PI / 2) + (idx * 2 * Math.PI) / count;
+    return [
+      +(cx + maxR * ratio * Math.cos(angle)).toFixed(1),
+      +(cy + maxR * ratio * Math.sin(angle)).toFixed(1)
+    ];
+  };
+
+  const rings = [0.33, 0.66, 1.0].map(r => {
+    const pts = axes.map((_, i) => pointAt(i, r).join(',')).join(' ');
+    return `<polygon points="${pts}" fill="none" stroke="#DCE6E2" stroke-width="1" />`;
+  }).join('');
+
+  const spokes = axes.map((_, i) => {
+    const [x, y] = pointAt(i, 1.0);
+    return `<line x1="${cx}" y1="${cy}" x2="${x}" y2="${y}" stroke="#DCE6E2" stroke-width="1" />`;
+  }).join('');
+
+  const dataPoints = axes.map((a, i) => pointAt(i, Math.max(0.15, Math.min(1, a.val / 100))));
+  const dataPoly = dataPoints.map(p => p.join(',')).join(' ');
+
+  const dots = dataPoints.map(([x, y]) =>
+    `<circle cx="${x}" cy="${y}" r="4.5" fill="#F4B63F" stroke="#0B2545" stroke-width="1.5" />`
+  ).join('');
+
+  const labels = axes.map((a, i) => {
+    const [lx, ly] = pointAt(i, 1.24);
+    return `<text x="${lx}" y="${ly}" font-family="'Plus Jakarta Sans', sans-serif" font-size="11" font-weight="700" fill="#0B2545" text-anchor="middle" dominant-baseline="middle">${escapeHtml(a.label)}</text>`;
+  }).join('');
+
+  return `
+    <svg viewBox="0 0 260 245" width="240" height="226" role="img" aria-label="5-Skill English Speaking Radar">
+      ${rings}
+      ${spokes}
+      <polygon points="${dataPoly}" fill="rgba(18, 160, 107, 0.22)" stroke="#12A06B" stroke-width="2.5" stroke-linejoin="round" />
+      ${dots}
+      ${labels}
+    </svg>
+  `;
+}

@@ -110,6 +110,10 @@ Your response MUST be valid JSON formatted with no markdown fences, matching thi
     { "english": "One thing I enjoyed was...", "nativeHint": "एक बात जो मुझे अच्छी लगी..." }
   ],
   "feedback": {
+    "nicelyDone": [
+      "1 short positive praise of what the learner did well (e.g. Clear verb choice / Polite tone)"
+    ],
+    "grammarScore": 78,
     "correction": "One concise grammar correction explained clearly in ${nativeLanguage}",
     "pronunciationTip": "One short pronunciation tip in ${nativeLanguage} for Indian speakers",
     "betterSentence": "One more natural, polished sentence in English",
@@ -166,6 +170,10 @@ Return ONLY a valid JSON object matching this schema:
     { "english": "In my opinion...", "nativeHint": "Short hint in ${nativeLanguage}" }
   ],
   "feedback": {
+    "nicelyDone": [
+      "1 short positive praise of what the learner expressed well"
+    ],
+    "grammarScore": 76,
     "correction": "One concise grammar or phrasing correction explained in ${nativeLanguage}",
     "pronunciationTip": "One pronunciation tip in ${nativeLanguage}",
     "betterSentence": "One better alternative sentence in English",

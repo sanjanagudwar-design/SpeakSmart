@@ -582,3 +582,126 @@
   border-radius: var(--radius-md);
   padding: var(--space-4) var(--space-5);
 }
+
+/* --- SmallTalk2Me-inspired Micro-Polish (in SpeakSmart Palette) --- */
+.recording-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-full);
+  background: rgba(201, 48, 50, 0.22);
+  border: 1px solid rgba(255, 130, 132, 0.45);
+  color: #ffe3e3;
+  font-size: var(--text-xs);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  margin-top: 8px;
+}
+
+.recording-timer-pill.light {
+  background: #FEF2F2;
+  border-color: #FECACA;
+  color: #B91C1C;
+}
+
+.rec-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #ff5b5d;
+  animation: recBlink 1s ease-in-out infinite;
+}
+
+@keyframes recBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+.nicely-done-box {
+  background: linear-gradient(135deg, #f3fbf7 0%, #ffffff 100%);
+  border: 1px solid var(--color-green-soft);
+  border-radius: var(--radius-md);
+  padding: var(--space-3) var(--space-4);
+}
+
+.nicely-done-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  color: var(--color-green-hover);
+  margin-top: 4px;
+}
+
+.self-replay-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding: 4px 10px;
+  border-radius: var(--radius-full);
+  background: rgba(255, 255, 255, 0.14);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  color: #ffffff;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  cursor: pointer;
+  min-height: 34px;
+  transition: background 150ms ease;
+}
+
+.self-replay-pill:hover {
+  background: rgba(18, 160, 107, 0.35);
+}
+
+.self-replay-pill.light {
+  background: var(--color-bg);
+  border-color: var(--color-card-border);
+  color: var(--color-navy);
+}
+
+.self-replay-pill.light:hover {
+  border-color: var(--color-green);
+  background: var(--color-green-light);
+}
+
+.radar-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+}
+
+@media (min-width: 640px) {
+  .radar-wrap {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+.skill-bar-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: var(--text-sm);
+  margin-bottom: 8px;
+}
+
+.skill-bar-track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-full);
+  background: var(--color-bg-subtle);
+  overflow: hidden;
+}
+
+.skill-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-full);
+  background: linear-gradient(90deg, var(--color-green) 0%, #19b87d 100%);
+  transition: width 350ms ease;
+}

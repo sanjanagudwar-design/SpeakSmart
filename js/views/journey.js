@@ -12,7 +12,7 @@ import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
 import { ai } from '../ai.js';
 import { ICONS } from '../icons.js';
-import { escapeHtml } from '../micro-ux.js';
+import { escapeHtml, renderSkillRadarSvg } from '../micro-ux.js';
 
 const LEVEL_QUESTIONS = [
   {
@@ -91,6 +91,11 @@ export function renderJourney(router, params = {}) {
     const nativeMeta = i18n.getLanguageMeta();
     const weekDays = getLast7Days();
     const personalFocus = storage.getPersonalFocus();
+    const skills = data.skills || { fluency: 54, vocabulary: 56, grammar: 52, pronunciation: 55, confidence: 58 };
+    const avgWpm = storage.getAverageWpm();
+    const overallScore = Math.round((skills.fluency + skills.vocabulary + skills.grammar + skills.pronunciation + skills.confidence) / 5);
+    const completedCount = (stats.completedScenarios || []).length;
+    const totalScenarios = APP_CONFIG.dailyScenarios.length;
 
     container.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: var(--space-3);">
@@ -111,6 +116,42 @@ export function renderJourney(router, params = {}) {
       </div>
 
       ${activeSection === 'habit' ? `
+        <!-- SmallTalk2Me-inspired 5-Skill English Readiness Radar Card -->
+        <div class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: var(--space-3);">
+            <div>
+              <span class="badge badge-navy">${ICONS.award} Daily &amp; Interview Readiness</span>
+              <h3 style="margin-top: 6px; margin-bottom: 2px;">Your English Speaking Profile &mdash; <span style="color: var(--color-green);">${escapeHtml(profile.level || 'Basic')} (${overallScore}%)</span></h3>
+              <span style="font-size: var(--text-xs); color: var(--color-text-muted);">
+                ${avgWpm ? `Average pace: <strong>${avgWpm} WPM</strong> &bull; ` : ''}Tracks completed: ${completedCount} / ${totalScenarios}
+              </span>
+            </div>
+          </div>
+
+          <div class="radar-wrap">
+            <div style="flex-shrink: 0;">
+              ${renderSkillRadarSvg(skills)}
+            </div>
+            <div style="flex: 1; min-width: 230px;">
+              ${[
+                { label: 'Fluency & Flow', val: skills.fluency },
+                { label: 'Vocabulary Range', val: skills.vocabulary },
+                { label: 'Pronunciation Clarity', val: skills.pronunciation },
+                { label: 'Grammar Accuracy', val: skills.grammar },
+                { label: 'Speaking Confidence', val: skills.confidence }
+              ].map(s => `
+                <div class="skill-bar-row">
+                  <span style="width: 145px; font-weight: 600; color: var(--color-navy); font-size: var(--text-xs);">${s.label}</span>
+                  <div class="skill-bar-track">
+                    <div class="skill-bar-fill" style="width: ${s.val}%;"></div>
+                  </div>
+                  <span style="width: 34px; text-align: end; font-weight: 700; color: var(--color-green-hover); font-size: var(--text-xs);">${s.val}%</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        </div>
+
         <!-- Smart Personal Focus Recommendation -->
         <div class="card" style="background: linear-gradient(135deg, #FFFFFF 0%, #f1faf6 100%); border-color: var(--color-green-soft);">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: var(--space-3);">

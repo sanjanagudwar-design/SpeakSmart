@@ -1,5 +1,11 @@
 # SpeakSmart — Changelog & Milestone Updates
 
+## [2.1.0] - 2026-12-14
+### Daily Use, Interview & Speaking Analytics Polish
+- **5-Skill English Readiness Radar (`#/journey`)**: Added interactive 5-axis SVG Skill Radar Chart (`Fluency`, `Vocabulary`, `Confidence`, `Clarity`, `Grammar`), per-skill mastery bars, overall profile badge, average speaking pace (WPM), and guided track completion count — strictly focused on daily communication and job interviews rather than exams.
+- **6 Non-Exam Guided Tracks (`#/speak`)**: Organized practice into **Daily English** (`Daily Check-in`, `Tell a Story`), **Job Interviews** (`Interview Intro`, `Tough HR Questions`), and **Workplace & Calls** (`Office Standup`, `Real-Life Calls`) with completion checkmarks.
+- **Speaking Pace (WPM), Recording Timer & Self-Audio Replay**: Added live blinking recording timer pills (`#rec-timer-pill` in Speaking Room, `#lab-rec-timer-pill` in Sound Lab), automatic **Words Per Minute (WPM)** pace diagnostics (`Calm & Careful`, `Natural Pace`, `Quick Pace`), **Play My Voice** side-by-side self-recording replay in both Speaking Room and Sound Lab, and **"Nicely Done"** positive reinforcement highlights in AI Coach feedback.
+
 ## [2.0.0] - 2026-12-08
 ### Reimagined & Polished
 - **Daily Speaking Room (Hero Experience)**: Replaced multi-box dashboard with a calm, voice-first speaking stage featuring `English Immersion` and `[Native] + English` bilingual bridge modes, 5 daily scenarios, and smart `Personal Focus` drills.

@@ -230,7 +230,8 @@ class SpeechEngine {
         this.activeMode = null;
 
         if (blob.size > 300) {
-          onRecordedAudio?.(blob, type);
+          const url = URL.createObjectURL(blob);
+          onRecordedAudio?.(blob, type, url);
         } else {
           onError?.({ error: 'no-speech', message: 'Recording was too short. Tap the mic, speak for 1-2 seconds, then tap Stop.' });
         }

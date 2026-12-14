@@ -26,7 +26,16 @@ const DEFAULT_STATE = {
     wordsLearned: 2,
     streak: 1,
     lastActiveDate: todayIso(),
-    activeDates: [todayIso()]
+    activeDates: [todayIso()],
+    wpmHistory: [],
+    completedScenarios: []
+  },
+  skills: {
+    fluency: 54,
+    vocabulary: 56,
+    grammar: 52,
+    pronunciation: 55,
+    confidence: 58
   },
   tasks: [
     { id: 'task-voice-5', title: 'Speak 5 mins with AI Coach', target: 5, current: 0, completed: false, isCustom: false },
@@ -102,6 +111,7 @@ class StorageManager {
         ...parsed,
         profile: { ...DEFAULT_STATE.profile, ...(parsed.profile || {}) },
         stats: { ...DEFAULT_STATE.stats, ...(parsed.stats || {}) },
+        skills: { ...DEFAULT_STATE.skills, ...(parsed.skills || {}) },
         settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) }
       };
     } catch (e) {
@@ -231,8 +241,47 @@ class StorageManager {
     if (category && typeof score === 'number') {
       if (!this.data.soundScores) this.data.soundScores = {};
       this.data.soundScores[category] = score;
+      const cur = this.data.skills?.pronunciation ?? 55;
+      this.data.skills.pronunciation = Math.round(cur * 0.7 + score * 0.3);
     }
     this.save();
+  }
+
+  recordTurnMetrics({ wpm = null, wordCount = 0, grammarScore = null, scenarioId = null } = {}) {
+    if (!this.data.skills) this.data.skills = { ...DEFAULT_STATE.skills };
+    if (!Array.isArray(this.data.stats.wpmHistory)) this.data.stats.wpmHistory = [];
+    if (!Array.isArray(this.data.stats.completedScenarios)) this.data.stats.completedScenarios = [];
+
+    if (typeof wpm === 'number' && wpm >= 25 && wpm <= 240) {
+      this.data.stats.wpmHistory.push(wpm);
+      if (this.data.stats.wpmHistory.length > 25) this.data.stats.wpmHistory.shift();
+      // Natural conversational English is ~100-145 WPM
+      const paceScore = wpm >= 95 && wpm <= 155 ? 86 : (wpm >= 70 ? 74 : 62);
+      this.data.skills.fluency = Math.min(98, Math.round(this.data.skills.fluency * 0.75 + paceScore * 0.25));
+    } else if (wordCount >= 6) {
+      this.data.skills.fluency = Math.min(98, this.data.skills.fluency + 1);
+    }
+
+    if (typeof grammarScore === 'number' && grammarScore >= 20 && grammarScore <= 100) {
+      this.data.skills.grammar = Math.min(98, Math.round(this.data.skills.grammar * 0.72 + grammarScore * 0.28));
+    }
+
+    // Confidence grows steadily with turns and streaks
+    this.data.skills.confidence = Math.min(98, Math.round(this.data.skills.confidence + 1));
+    // Vocabulary reflects deck size up to 96
+    const vocabTarget = Math.min(96, 52 + this.data.vocabulary.length * 3);
+    this.data.skills.vocabulary = Math.round(this.data.skills.vocabulary * 0.7 + vocabTarget * 0.3);
+
+    if (scenarioId && !this.data.stats.completedScenarios.includes(scenarioId)) {
+      this.data.stats.completedScenarios.push(scenarioId);
+    }
+    this.save();
+  }
+
+  getAverageWpm() {
+    const arr = this.data.stats?.wpmHistory || [];
+    if (!arr.length) return null;
+    return Math.round(arr.reduce((a, b) => a + b, 0) / arr.length);
   }
 
   getPersonalFocus() {
