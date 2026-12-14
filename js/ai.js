@@ -555,6 +555,56 @@ Return ONLY valid JSON:
     return this.cleanAndParseJson(rawResponse);
   }
 
+  async synthesizeHumanSpeech(text, voiceName = 'Aoede') {
+    const cleanText = String(text || '').trim().slice(0, 1200);
+    if (!cleanText) return null;
+
+    const localKey = (storage.get().settings?.localApiKey || '').trim();
+    if (!localKey && this.serverReady !== true) {
+      return null;
+    }
+
+    const contents = [{
+      role: 'user',
+      parts: [{ text: `Speak this warmly, naturally, and conversationally like a supportive human mentor: ${cleanText}` }]
+    }];
+
+    const generationConfig = {
+      responseModalities: ['AUDIO'],
+      speechConfig: {
+        voiceConfig: {
+          prebuiltVoiceConfig: {
+            voiceName
+          }
+        }
+      }
+    };
+
+    if (localKey && (isStaticHosting() || this.serverReady !== true)) {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(localKey)}`;
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ contents, generationConfig })
+      });
+      if (!res.ok) return null;
+      const data = await res.json().catch(() => ({}));
+      const inline = (data?.candidates?.[0]?.content?.parts || []).find(p => p.inlineData?.data)?.inlineData;
+      return inline || null;
+    }
+
+    const headers = { 'Content-Type': 'application/json' };
+    if (localKey) headers['x-gemini-api-key'] = localKey;
+    const res = await fetch(this.endpoint, {
+      method: 'POST',
+      headers,
+      body: JSON.stringify({ contents, generationConfig })
+    });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => ({}));
+    return data?.inlineData || null;
+  }
+
   /**
    * Transcribes recorded mic audio via Gemini multimodal input (fallback when Web Speech API is unavailable).
    */

@@ -67,6 +67,7 @@ const DEFAULT_STATE = {
   settings: {
     speechRate: 0.94,
     preferredVoiceURI: '',
+    humanVoicePreset: 'Aoede',
     gentleMode: false,
     handsFreeMode: false,
     localApiKey: '',

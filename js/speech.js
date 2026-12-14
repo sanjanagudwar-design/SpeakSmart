@@ -7,6 +7,40 @@
  * 3. Fallback Mic: MediaRecorder audio capture + AnalyserNode when SpeechRecognition is unavailable.
  */
 
+import { ai } from './ai.js';
+import { storage } from './storage.js';
+
+export function pcm16Base64ToWavBytes(base64Pcm, mimeType = 'audio/L16;codec=pcm;rate=24000') {
+  const rateMatch = /rate=(\d+)/i.exec(String(mimeType || ''));
+  const sampleRate = rateMatch ? parseInt(rateMatch[1], 10) : 24000;
+  const binStr = typeof atob === 'function'
+    ? atob(base64Pcm)
+    : Buffer.from(base64Pcm, 'base64').toString('binary');
+  const pcmLen = binStr.length;
+  const wav = new Uint8Array(44 + pcmLen);
+  const view = new DataView(wav.buffer);
+  const writeStr = (offset, s) => {
+    for (let i = 0; i < s.length; i++) wav[offset + i] = s.charCodeAt(i);
+  };
+  writeStr(0, 'RIFF');
+  view.setUint32(4, 36 + pcmLen, true);
+  writeStr(8, 'WAVE');
+  writeStr(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, sampleRate, true);
+  view.setUint32(28, sampleRate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  writeStr(36, 'data');
+  view.setUint32(40, pcmLen, true);
+  for (let i = 0; i < pcmLen; i++) {
+    wav[44 + i] = binStr.charCodeAt(i);
+  }
+  return wav;
+}
+
 class SpeechEngine {
   constructor() {
     const hasWin = typeof window !== 'undefined';
@@ -26,6 +60,9 @@ class SpeechEngine {
     this.voices = [];
     this.preferredVoiceURI = '';
     this.currentUtterance = null;
+    this.currentAudio = null;
+    this.ttsCache = new Map();
+    this._speakSeq = 0;
     this.isMuted = false;
 
     if (this.hasSynthesis) {
@@ -41,6 +78,22 @@ class SpeechEngine {
     this.voices = window.speechSynthesis.getVoices();
   }
 
+  waitForVoices(timeoutMs = 350) {
+    if (!this.hasSynthesis) return Promise.resolve([]);
+    this.loadVoices();
+    if (this.voices.length > 0) return Promise.resolve(this.voices);
+    return new Promise((resolve) => {
+      const started = Date.now();
+      const poll = setInterval(() => {
+        this.loadVoices();
+        if (this.voices.length > 0 || Date.now() - started >= timeoutMs) {
+          clearInterval(poll);
+          resolve(this.voices);
+        }
+      }, 50);
+    });
+  }
+
   isSupported() {
     return (this.hasRecognition || this.hasMediaRecorder) && this.hasSynthesis;
   }
@@ -51,8 +104,8 @@ class SpeechEngine {
 
   setMuted(muted) {
     this.isMuted = muted;
-    if (muted && this.hasSynthesis) {
-      window.speechSynthesis.cancel();
+    if (muted) {
+      this.stopSpeaking();
     }
   }
 
@@ -311,22 +364,28 @@ class SpeechEngine {
     }
   }
 
-  // --- Speech Synthesis (Natural Human Voice Prioritization) ---
+  // --- Speech Synthesis (Gemini Native Human Audio + Async Neural Browser Fallback) ---
 
-  speak(text, { lang = 'en-IN', rate = 0.94, pitch = 1.02, onStart, onEnd, onError } = {}) {
-    if (!this.hasSynthesis || this.isMuted || !text) {
-      onEnd?.();
-      return;
+  isHumanVoice(voice) {
+    if (!voice) return false;
+    return this.scoreNaturalVoice(voice) >= 35;
+  }
+
+  _stopPlaybackOnly() {
+    if (this.currentAudio) {
+      try {
+        this.currentAudio.pause();
+        this.currentAudio.currentTime = 0;
+      } catch (e) { /* ignore */ }
+      this.currentAudio = null;
     }
+    if (this.hasSynthesis) {
+      window.speechSynthesis.cancel();
+    }
+  }
 
-    window.speechSynthesis.cancel();
-
-    const cleanText = text
-      .replace(/[*_#`~[\]]/g, '')
-      .replace(/\n+/g, ' ')
-      .trim();
-
-    if (!cleanText) {
+  _speakBrowser(cleanText, { lang = 'en-IN', rate = 0.94, pitch = 1.02, onStart, onEnd, onError } = {}) {
+    if (!this.hasSynthesis) {
       onEnd?.();
       return;
     }
@@ -350,10 +409,90 @@ class SpeechEngine {
     window.speechSynthesis.speak(utterance);
   }
 
-  stopSpeaking() {
-    if (this.hasSynthesis) {
-      window.speechSynthesis.cancel();
+  async speak(text, { lang = 'en-IN', rate = 0.94, pitch = 1.02, onStart, onEnd, onError } = {}) {
+    if (this.isMuted || !text) {
+      onEnd?.();
+      return;
     }
+
+    const seq = ++this._speakSeq;
+    this._stopPlaybackOnly();
+
+    const cleanText = text
+      .replace(/[*_#`~[\]]/g, '')
+      .replace(/\n+/g, ' ')
+      .trim();
+
+    if (!cleanText) {
+      onEnd?.();
+      return;
+    }
+
+    const settings = storage.get().settings || {};
+    const canTryGeminiAudio =
+      lang.toLowerCase().startsWith('en') &&
+      !settings.offlineMode &&
+      (Boolean(settings.localApiKey) || ai.serverReady === true) &&
+      typeof Audio !== 'undefined' &&
+      typeof Blob !== 'undefined';
+
+    if (canTryGeminiAudio) {
+      try {
+        const voicePreset = settings.humanVoicePreset || 'Aoede';
+        const cacheKey = `${voicePreset}::${cleanText}`;
+        let wavUrl = this.ttsCache.get(cacheKey);
+        if (!wavUrl) {
+          const inline = await ai.synthesizeHumanSpeech(cleanText, voicePreset);
+          if (seq !== this._speakSeq || this.isMuted) return;
+          if (inline?.data) {
+            const wavBytes = pcm16Base64ToWavBytes(inline.data, inline.mimeType);
+            wavUrl = URL.createObjectURL(new Blob([wavBytes], { type: 'audio/wav' }));
+            if (this.ttsCache.size >= 25) {
+              const oldestKey = this.ttsCache.keys().next().value;
+              const oldestVal = this.ttsCache.get(oldestKey);
+              if (typeof oldestVal === 'string' && oldestVal.startsWith('blob:')) {
+                URL.revokeObjectURL(oldestVal);
+              }
+              this.ttsCache.delete(oldestKey);
+            }
+            this.ttsCache.set(cacheKey, wavUrl);
+          }
+        }
+
+        if (wavUrl && seq === this._speakSeq && !this.isMuted) {
+          const audio = new Audio(wavUrl);
+          audio.playbackRate = rate <= 0.85 ? 0.86 : (rate >= 1.1 ? 1.08 : 1.0);
+          this.currentAudio = audio;
+          let settled = false;
+          audio.onplay = () => onStart?.();
+          audio.onended = () => {
+            if (settled) return;
+            settled = true;
+            if (this.currentAudio === audio) this.currentAudio = null;
+            onEnd?.();
+          };
+          audio.onerror = () => {
+            if (settled) return;
+            settled = true;
+            if (this.currentAudio === audio) this.currentAudio = null;
+            this._speakBrowser(cleanText, { lang, rate, pitch, onStart, onEnd, onError });
+          };
+          await audio.play();
+          return;
+        }
+      } catch (e) {
+        if (seq !== this._speakSeq || this.isMuted) return;
+      }
+    }
+
+    await this.waitForVoices(350);
+    if (seq !== this._speakSeq || this.isMuted) return;
+    this._speakBrowser(cleanText, { lang, rate, pitch, onStart, onEnd, onError });
+  }
+
+  stopSpeaking() {
+    this._speakSeq++;
+    this._stopPlaybackOnly();
   }
 
   setPreferredVoiceURI(uri) {

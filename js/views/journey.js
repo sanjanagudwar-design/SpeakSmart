@@ -364,6 +364,18 @@ export function renderJourney(router, params = {}) {
           <h3 style="margin-bottom: var(--space-4);">Natural Human Coach Voice</h3>
 
           <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
+            <label for="human-preset-select" style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px;">
+              Human Coach Persona (Used automatically when Gemini AI is connected)
+            </label>
+            <select id="human-preset-select" class="chat-text-input" style="width: 100%; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md); min-height: 44px;">
+              <option value="Aoede" ${(settings.humanVoicePreset || 'Aoede') === 'Aoede' ? 'selected' : ''}>Aoede &mdash; Warm &amp; Natural Mentor (Default)</option>
+              <option value="Kore" ${settings.humanVoicePreset === 'Kore' ? 'selected' : ''}>Kore &mdash; Calm &amp; Articulate Coach</option>
+              <option value="Puck" ${settings.humanVoicePreset === 'Puck' ? 'selected' : ''}>Puck &mdash; Friendly &amp; Conversational</option>
+              <option value="Zephyr" ${settings.humanVoicePreset === 'Zephyr' ? 'selected' : ''}>Zephyr &mdash; Soft &amp; Supportive</option>
+            </select>
+          </div>
+
+          <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
             <label style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 4px;">
               Coach Speaking Speed (<span id="rate-label">${settings.speechRate || 0.94}</span>x)
             </label>
@@ -372,14 +384,14 @@ export function renderJourney(router, params = {}) {
 
           <div>
             <label for="coach-voice-select" style="display: block; font-size: var(--text-sm); font-weight: 600; margin-bottom: 6px;">
-              Human Coach Voice (Natural &amp; Neural Voices Ranked First)
+              Offline / Browser Voice (Natural Neural Voices Ranked First)
             </label>
             <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
               <select id="coach-voice-select" class="chat-text-input" style="flex: 1; min-width: 220px; background: var(--color-bg); border: 1px solid var(--color-card-border); padding: 8px 12px; border-radius: var(--radius-md); min-height: 44px;">
                 <option value="">Auto (Best Natural Human Voice)</option>
                 ${speech.getEnglishVoices().map(v => `
                   <option value="${escapeHtml(v.voiceURI)}" ${settings.preferredVoiceURI === v.voiceURI ? 'selected' : ''}>
-                    ${escapeHtml(v.name)} (${escapeHtml(v.lang)})
+                    ${speech.isHumanVoice(v) ? '[Natural Human] ' : '[Standard] '}${escapeHtml(v.name)} (${escapeHtml(v.lang)})
                   </option>
                 `).join('')}
               </select>
@@ -388,6 +400,9 @@ export function renderJourney(router, params = {}) {
                 <span>Preview Voice</span>
               </button>
             </div>
+            <p style="font-size: var(--text-xs); color: var(--color-text-muted); margin-top: 8px; margin-bottom: 0;">
+              Tip: Microsoft Edge includes free built-in <strong>Online (Natural)</strong> human voices (like Neerja &amp; Aria) even offline, and saving a Gemini API key below activates native human audio everywhere.
+            </p>
           </div>
         </div>
 
@@ -558,6 +573,9 @@ export function renderJourney(router, params = {}) {
     container.querySelector('#set-ui-nat')?.addEventListener('click', async () => {
       await i18n.setUiInEnglish(false);
       renderDom();
+    });
+    container.querySelector('#human-preset-select')?.addEventListener('change', (e) => {
+      storage.update(d => { d.settings.humanVoicePreset = e.target.value; });
     });
     container.querySelector('#speech-rate-slider')?.addEventListener('input', (e) => {
       const val = parseFloat(e.target.value);

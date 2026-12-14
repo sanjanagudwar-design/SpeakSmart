@@ -451,12 +451,57 @@ await test('Video Walkthrough page (demo.html), 6-step Tour, and Natural Human V
     ['home', 'speak', 'interview', 'sound-lab', 'wordbook', 'journey']
   );
 
-  const { speech } = await import('../js/speech.js');
-  const neuralScore = speech.scoreNaturalVoice({ name: 'Microsoft Neerja Online (Natural) - English (India)', lang: 'en-IN', localService: false });
-  const googleScore = speech.scoreNaturalVoice({ name: 'Google US English', lang: 'en-US', localService: false });
-  const roboticScore = speech.scoreNaturalVoice({ name: 'Microsoft Ravi Desktop - English (India)', lang: 'en-IN', localService: true });
+  const { speech, pcm16Base64ToWavBytes } = await import('../js/speech.js');
+  const neuralVoice = { name: 'Microsoft Neerja Online (Natural) - English (India)', lang: 'en-IN', localService: false };
+  const googleVoice = { name: 'Google US English', lang: 'en-US', localService: false };
+  const roboticVoice = { name: 'Microsoft Ravi Desktop - English (India)', lang: 'en-IN', localService: true };
+  const neuralScore = speech.scoreNaturalVoice(neuralVoice);
+  const googleScore = speech.scoreNaturalVoice(googleVoice);
+  const roboticScore = speech.scoreNaturalVoice(roboticVoice);
   assert.ok(neuralScore > roboticScore, 'Neural human voice must rank above legacy robotic SAPI voice');
   assert.ok(googleScore > roboticScore, 'Google voice must rank above legacy robotic SAPI voice');
+  assert.equal(speech.isHumanVoice(neuralVoice), true);
+  assert.equal(speech.isHumanVoice(roboticVoice), false);
+
+  // Verify PCM-16 -> RIFF/WAVE header conversion for Gemini native human audio
+  const samplePcm = Buffer.from([0, 0, 120, 0]).toString('base64');
+  const wavBytes = pcm16Base64ToWavBytes(samplePcm, 'audio/L16;codec=pcm;rate=24000');
+  assert.equal(String.fromCharCode(wavBytes[0], wavBytes[1], wavBytes[2], wavBytes[3]), 'RIFF');
+  assert.equal(String.fromCharCode(wavBytes[8], wavBytes[9], wavBytes[10], wavBytes[11]), 'WAVE');
+  assert.equal(wavBytes.length, 48);
+
+  // Verify serverless gemini handler forwards AUDIO TTS requests cleanly
+  const prevGeminiFetch = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    assert.ok(String(url).includes('gemini-2.5-flash-preview-tts'));
+    return {
+      ok: true,
+      async json() {
+        return {
+          candidates: [{
+            content: {
+              parts: [{ inlineData: { mimeType: 'audio/L16;codec=pcm;rate=24000', data: samplePcm } }]
+            }
+          }]
+        };
+      }
+    };
+  };
+  try {
+    const audioRes = await handler({
+      httpMethod: 'POST',
+      headers: { 'x-gemini-api-key': 'dummy_key' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: 'Hello' }] }],
+        generationConfig: { responseModalities: ['AUDIO'] }
+      })
+    }, {});
+    assert.equal(audioRes.statusCode, 200);
+    const audioJson = JSON.parse(audioRes.body);
+    assert.equal(audioJson.inlineData.data, samplePcm);
+  } finally {
+    globalThis.fetch = prevGeminiFetch;
+  }
 });
 
 console.log(`\nAll ${passed} tests passed!`);

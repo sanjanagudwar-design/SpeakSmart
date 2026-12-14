@@ -55,10 +55,10 @@ export async function handler(event, context) {
       };
     }
 
-    // Default to currently supported Gemini Flash model (gemini-1.5-flash is retired)
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
     const body = JSON.parse(event.body || '{}');
     const { contents, systemInstruction, generationConfig } = body;
+    const isTtsRequest = Boolean(generationConfig?.responseModalities?.includes('AUDIO'));
+    const model = isTtsRequest ? 'gemini-2.5-flash-preview-tts' : (process.env.GEMINI_MODEL || 'gemini-2.5-flash');
 
     if (!contents) {
       return {
@@ -72,12 +72,14 @@ export async function handler(event, context) {
 
     const requestPayload = {
       contents,
-      generationConfig: {
-        temperature: 0.7,
-        maxOutputTokens: 4096,
-        thinkingConfig: { thinkingBudget: 0 },
-        ...(generationConfig || {})
-      }
+      generationConfig: isTtsRequest
+        ? { ...(generationConfig || {}) }
+        : {
+            temperature: 0.7,
+            maxOutputTokens: 4096,
+            thinkingConfig: { thinkingBudget: 0 },
+            ...(generationConfig || {})
+          }
     };
 
     if (systemInstruction) {
@@ -108,15 +110,18 @@ export async function handler(event, context) {
       };
     }
 
-    // Extract text from Gemini response structure
+    // Extract text or audio inlineData from Gemini response structure
     const candidate = data.candidates?.[0];
-    const replyText = candidate?.content?.parts?.[0]?.text || '';
+    const parts = candidate?.content?.parts || [];
+    const replyText = parts.find(p => typeof p.text === 'string')?.text || '';
+    const inlineData = parts.find(p => p.inlineData?.data)?.inlineData || null;
 
     return {
       statusCode: 200,
       headers,
       body: JSON.stringify({
         text: replyText,
+        inlineData,
         model,
         usage: data.usageMetadata || null
       })
