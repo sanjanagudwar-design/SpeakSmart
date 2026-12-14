@@ -109,7 +109,7 @@ await test('Config, pronunciation drills, echo dialogues, and PWA assets are pre
   const manifest = JSON.parse(fs.readFileSync('./manifest.json', 'utf8'));
   assert.equal(manifest.icons.length, 2);
   assert.equal(manifest.theme_color, '#0B2545');
-  assert.equal(manifest.start_url, '/');
+  assert.equal(manifest.start_url, './');
   const envEx = fs.readFileSync('./.env.example', 'utf8');
   assert.ok(envEx.includes('GEMINI_API_KEY=') && envEx.includes('GEMINI_MODEL=') && envEx.includes('ALLOWED_ORIGIN='));
 
@@ -117,11 +117,12 @@ await test('Config, pronunciation drills, echo dialogues, and PWA assets are pre
   const swText = fs.readFileSync('./sw.js', 'utf8');
   const blockMatch = swText.match(/SHELL_ASSETS\s*=\s*\[([\s\S]*?)\]/);
   assert.ok(blockMatch, 'Expected SHELL_ASSETS array in sw.js');
-  const matches = [...blockMatch[1].matchAll(/'(\/[^']*)'/g)].map(m => m[1]);
+  const matches = [...blockMatch[1].matchAll(/'(\.?\/[^']*)'/g)].map(m => m[1]);
   assert.ok(matches.length >= 20, 'Expected cached assets in sw.js');
   for (const rel of matches) {
-    if (rel === '/') continue;
-    assert.ok(fs.existsSync('.' + rel), `Missing sw.js cached asset: ${rel}`);
+    if (rel === '/' || rel === './') continue;
+    const diskPath = rel.startsWith('./') ? rel : '.' + rel;
+    assert.ok(fs.existsSync(diskPath), `Missing sw.js cached asset: ${rel}`);
   }
 });
 

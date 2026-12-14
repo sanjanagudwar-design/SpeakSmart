@@ -1,8 +1,11 @@
 # SpeakSmart 🎙️
 
 > **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
+>
+> 🔗 **Live Preview:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-12A06B.svg)](./LICENSE)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-12A06B.svg)](https://sanjanagudwar-design.github.io/SpeakSmart/)
+[![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)
 [![AI: Gemini Flash](https://img.shields.io/badge/AI-Google%20Gemini%20Flash-F4B63F.svg)](#security--serverless-ai)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable-12A06B.svg)](#architecture)
@@ -114,13 +117,15 @@ speaksmart/
 
 ---
 
-## 🚀 Deploying to Netlify
+## 🚀 Live Preview & Full-Stack Deployment
 
-1. Connect this repository in Netlify (**Add new site → Import an existing project**).
-2. Add Environment Variables under **Site configuration → Environment variables**:
-   - `GEMINI_API_KEY` = your Google Gemini API key
-   - `GEMINI_MODEL` = `gemini-2.5-flash`
-3. Deploy — `netlify.toml` publishes `.` and maps `/api/gemini` to `/.netlify/functions/gemini`.
+- **GitHub Pages (Live UI Preview):** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/) hosts the static PWA frontend (`Welcome`, `Login/Signup`, `Home Hub`, `5-Skill Radar`, `Sound Lab` voice capture/replay, `Wordbook`, and `Journey`).
+- **Netlify (Full-Stack with Serverless AI):**
+  1. Connect this repository in Netlify (**Add new site → Import an existing project**).
+  2. Add Environment Variables under **Site configuration → Environment variables**:
+     - `GEMINI_API_KEY` = your Google Gemini API key
+     - `GEMINI_MODEL` = `gemini-2.5-flash`
+  3. Deploy — `netlify.toml` publishes `.` and maps `/api/gemini` to `/.netlify/functions/gemini`.
 
 ---
 

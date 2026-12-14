@@ -1,20 +1,20 @@
 {
   "name": "SpeakSmart — Your AI English Coach",
   "short_name": "SpeakSmart",
-  "description": "Voice-first AI English speaking coach for Indian learners, bridged from your native language.",
-  "start_url": "/",
+  "description": "Voice-first English-to-English AI speaking coach, minimal-speech mock interview simulator & pronunciation studio.",
+  "start_url": "./",
   "display": "standalone",
   "background_color": "#F4F8F7",
   "theme_color": "#0B2545",
   "icons": [
     {
-      "src": "/icons/icon-192.png",
+      "src": "icons/icon-192.png",
       "sizes": "192x192",
       "type": "image/png",
       "purpose": "any maskable"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "icons/icon-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any maskable"
