@@ -178,7 +178,7 @@ export function renderSpeakRoom(router, params = {}) {
               ${i18n.t('speakRoom.englishMode', 'English Immersion')}
             </button>
             <button type="button" class="mode-switch-btn ${coachMode === 'bilingual' ? 'active' : ''}" id="mode-bil-btn">
-              ${escapeHtml(nativeMeta.nativeName)} ${i18n.t('speakRoom.bilingualSuffix', '+ English')}
+              ${nativeMeta.id === 'en' ? 'Guided English' : `${escapeHtml(nativeMeta.nativeName)} ${i18n.t('speakRoom.bilingualSuffix', '+ English')}`}
             </button>
           </div>
 

@@ -4,6 +4,7 @@
 
 import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
+import { auth } from '../auth.js';
 
 export function renderSplash(router) {
   const container = document.createElement('div');
@@ -28,10 +29,11 @@ export function renderSplash(router) {
 
   function goNext() {
     const data = storage.get();
-    if (!data.profile.hasOnboarded) {
-      router.navigate('welcome');
-    } else {
+    const user = auth.getCurrentUser();
+    if (user || data.profile.hasOnboarded) {
       router.navigate('speak');
+    } else {
+      router.navigate('auth');
     }
   }
 

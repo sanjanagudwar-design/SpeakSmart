@@ -8,6 +8,7 @@
 
 import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
+import { auth } from '../auth.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
 import { ai } from '../ai.js';
@@ -320,15 +321,46 @@ export function renderJourney(router, params = {}) {
       ` : ''}
 
       ${activeSection === 'settings' ? `
+        <div class="card" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
+          ${(() => {
+            const u = auth.getCurrentUser();
+            if (u) {
+              return `
+                <div style="display: flex; align-items: center; gap: 12px;">
+                  <span class="account-avatar-dot" style="width: 40px; height: 40px; font-size: 0.9rem;">${escapeHtml(auth.getInitials(u.name))}</span>
+                  <div>
+                    <strong style="color: var(--color-navy); display: block;">${escapeHtml(u.name)}</strong>
+                    <span style="font-size: var(--text-xs); color: var(--color-text-muted);">${escapeHtml(u.email)} &bull; Signed In</span>
+                  </div>
+                </div>
+                <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                  <button type="button" id="settings-switch-acc-btn" class="btn btn-outline btn-sm">Switch / Create Account</button>
+                  <button type="button" id="settings-logout-btn" class="btn btn-navy btn-sm">Log Out</button>
+                </div>
+              `;
+            }
+            return `
+              <div>
+                <strong style="color: var(--color-navy);">Guest Session (This Browser Only)</strong>
+                <div style="font-size: var(--text-xs); color: var(--color-text-muted);">Create a free SpeakSmart account or log in to keep your own personal progress &amp; streak.</div>
+              </div>
+              <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+                <button type="button" id="settings-login-btn" class="btn btn-outline btn-sm">Log In</button>
+                <button type="button" id="settings-signup-btn" class="btn btn-primary btn-sm">Create New Account</button>
+              </div>
+            `;
+          })()}
+        </div>
+
         <div class="card">
           <h3 style="margin-bottom: var(--space-4);">${i18n.t('journey.prefsTitle', 'Language & Voice Preferences')}</h3>
 
           <div style="margin-bottom: var(--space-4); padding-bottom: var(--space-4); border-bottom: 1px solid var(--color-card-border);">
             <label style="display: block; font-size: var(--text-xs); font-weight: 700; color: var(--color-text-muted); text-transform: uppercase; margin-bottom: 8px;">
-              Native Helper Language (for tips &amp; bilingual bridge)
+              Native Helper Language (for tips &amp; bilingual bridge — All 8)
             </label>
             <div style="display: flex; flex-wrap: wrap; gap: 6px;">
-              ${APP_CONFIG.languages.map(l => `
+              ${[...APP_CONFIG.languages, { id: 'en', name: 'English Only', nativeName: 'English' }].map(l => `
                 <button type="button" class="btn btn-sm ${l.id === nativeMeta.id ? 'btn-primary' : 'btn-outline'} set-native-btn" data-id="${l.id}">
                   ${escapeHtml(l.nativeName)} (${escapeHtml(l.name)})
                 </button>
@@ -516,6 +548,19 @@ export function renderJourney(router, params = {}) {
     });
 
     // Settings
+    container.querySelector('#settings-login-btn')?.addEventListener('click', () => {
+      router.navigate('auth', true, { tab: 'login' });
+    });
+    container.querySelector('#settings-signup-btn')?.addEventListener('click', () => {
+      router.navigate('auth', true, { tab: 'signup' });
+    });
+    container.querySelector('#settings-switch-acc-btn')?.addEventListener('click', () => {
+      router.navigate('auth', true, { tab: 'login' });
+    });
+    container.querySelector('#settings-logout-btn')?.addEventListener('click', async () => {
+      await auth.logout();
+      router.navigate('auth', true, { tab: 'login' });
+    });
     container.querySelectorAll('.set-native-btn').forEach(b => {
       b.addEventListener('click', async () => {
         await i18n.setLanguage(b.dataset.id);

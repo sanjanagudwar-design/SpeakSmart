@@ -22,6 +22,14 @@ class I18nManager {
     this.applyDocumentDirection();
   }
 
+  async syncFromStorage() {
+    const profile = storage.get().profile;
+    this.nativeLang = profile.nativeLanguage || 'hi';
+    this.uiInEnglish = profile.uiInEnglish !== undefined ? !!profile.uiInEnglish : true;
+    const targetDisplay = this.uiInEnglish ? 'en' : this.nativeLang;
+    await this.loadLanguage(targetDisplay);
+  }
+
   async loadLocaleFile(langId) {
     if (this.translations[langId]) return this.translations[langId];
     try {

@@ -13,6 +13,8 @@ function todayIso() {
 const DEFAULT_STATE = {
   version: 2,
   profile: {
+    name: '',
+    email: '',
     nativeLanguage: 'hi',
     uiInEnglish: true, // Clean English UI by default; user can toggle native UI anytime
     hasOnboarded: false,
@@ -73,9 +75,38 @@ const DEFAULT_STATE = {
 
 class StorageManager {
   constructor() {
-    this.key = APP_CONFIG.storageKey;
+    this.key = this.resolveInitialKey();
     this.data = this.load();
     this.checkStreak();
+  }
+
+  resolveInitialKey() {
+    try {
+      const raw = localStorage.getItem('SPEAKSMART_ACCOUNTS_V1');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed?.currentUserId) {
+          return `${APP_CONFIG.storageKey}_USER_${parsed.currentUserId}`;
+        }
+      }
+    } catch (e) { /* fallback to guest key */ }
+    return APP_CONFIG.storageKey;
+  }
+
+  setAccountScope(userId = null, seedDefaults = {}) {
+    this.key = userId ? `${APP_CONFIG.storageKey}_USER_${userId}` : APP_CONFIG.storageKey;
+    const isFresh = !localStorage.getItem(this.key);
+    this.data = this.load();
+    if (isFresh && seedDefaults && typeof seedDefaults === 'object') {
+      if (seedDefaults.name !== undefined) this.data.profile.name = seedDefaults.name;
+      if (seedDefaults.email !== undefined) this.data.profile.email = seedDefaults.email;
+      if (seedDefaults.nativeLanguage) this.data.profile.nativeLanguage = seedDefaults.nativeLanguage;
+      if (seedDefaults.hasOnboarded !== undefined) this.data.profile.hasOnboarded = seedDefaults.hasOnboarded;
+      if (seedDefaults.localApiKey) this.data.settings.localApiKey = seedDefaults.localApiKey;
+      this.save(this.data);
+    }
+    this.checkStreak();
+    return this.data;
   }
 
   load() {

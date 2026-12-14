@@ -174,4 +174,57 @@ await test('WPM pace analytics, 5-axis skill radar SVG, and Turn Metrics storage
   assert.ok(data.skills.grammar >= 40 && data.skills.fluency >= 40);
 });
 
+await test('Multi-account auth supports Create Account, Login, isolated storage, and Logout', async () => {
+  if (!globalThis.document) {
+    globalThis.document = {
+      documentElement: { lang: 'en', dir: 'ltr' },
+      body: { classList: { add() {}, remove() {} } }
+    };
+  }
+  const { auth } = await import('../js/auth.js');
+  const { storage } = await import('../js/storage.js');
+
+  // Create Account #1 (Marathi)
+  const u1 = await auth.createAccount({
+    name: 'Aarav Patil',
+    email: 'aarav@example.com',
+    password: 'password123',
+    nativeLanguage: 'mr'
+  });
+  assert.equal(u1.name, 'Aarav Patil');
+  assert.equal(auth.getCurrentUser().email, 'aarav@example.com');
+  assert.equal(storage.get().profile.nativeLanguage, 'mr');
+  storage.addVocabularyWord({ word: 'Eloquent', meaning: 'Fluent and persuasive', example: 'She is eloquent.' });
+  assert.ok(storage.get().vocabulary.some(v => v.word === 'Eloquent'));
+
+  // Reject duplicate email or wrong password
+  await assert.rejects(() => auth.createAccount({
+    name: 'Dup User',
+    email: 'aarav@example.com',
+    password: 'password123',
+    nativeLanguage: 'hi'
+  }));
+  await assert.rejects(() => auth.login({ email: 'aarav@example.com', password: 'wrongpass' }));
+
+  // Create Account #2 (Tamil) and confirm isolated storage
+  const u2 = await auth.createAccount({
+    name: 'Priya Nair',
+    email: 'priya@example.com',
+    password: 'secret456',
+    nativeLanguage: 'ta'
+  });
+  assert.equal(u2.nativeLanguage, 'ta');
+  assert.equal(storage.get().profile.nativeLanguage, 'ta');
+  assert.ok(!storage.get().vocabulary.some(v => v.word === 'Eloquent'), 'User #2 should have isolated wordbook');
+
+  // Log back into Account #1 and verify vocabulary & Marathi language are restored
+  await auth.login({ email: 'aarav@example.com', password: 'password123' });
+  assert.equal(storage.get().profile.nativeLanguage, 'mr');
+  assert.ok(storage.get().vocabulary.some(v => v.word === 'Eloquent'));
+
+  // Logout back to guest
+  await auth.logout();
+  assert.equal(auth.getCurrentUser(), null);
+});
+
 console.log(`\nAll ${passed} tests passed!`);

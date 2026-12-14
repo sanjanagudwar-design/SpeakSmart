@@ -14,10 +14,14 @@ export function renderWelcome(router) {
   container.className = 'welcome-studio view-enter';
 
   let selectedLang = storage.get().profile.nativeLanguage || 'hi';
-  if (selectedLang === 'en') selectedLang = 'hi';
+
+  const allLanguageOptions = [
+    ...APP_CONFIG.languages,
+    { id: 'en', name: 'English Only', nativeName: 'English', glyph: 'A', greeting: 'Hello!', dir: 'ltr' }
+  ];
 
   function renderDom() {
-    const activeMeta = APP_CONFIG.languages.find(l => l.id === selectedLang) || APP_CONFIG.languages[0];
+    const activeMeta = i18n.getLanguageMeta(selectedLang);
     const uiInEn = i18n.isUiInEnglish();
 
     container.innerHTML = `
@@ -33,10 +37,16 @@ export function renderWelcome(router) {
             </div>
           </div>
 
-          <button type="button" id="welcome-hear-btn" class="btn btn-outline btn-sm">
-            ${ICONS.speaker}
-            <span>${i18n.t('welcome.hearVoice', 'Hear Coach Voice')}</span>
-          </button>
+          <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+            <button type="button" id="welcome-hear-btn" class="btn btn-outline btn-sm">
+              ${ICONS.speaker}
+              <span>${i18n.t('welcome.hearVoice', 'Hear Coach Voice')}</span>
+            </button>
+            <button type="button" id="welcome-auth-btn" class="btn btn-navy btn-sm">
+              ${ICONS.profile}
+              <span>Log In / Sign Up</span>
+            </button>
+          </div>
         </div>
 
         <h1 class="serif-heading" style="margin-bottom: var(--space-2);">
@@ -58,7 +68,7 @@ export function renderWelcome(router) {
           </p>
 
           <div class="lang-chip-grid">
-            ${APP_CONFIG.languages.map(lang => {
+            ${allLanguageOptions.map(lang => {
               const isSel = lang.id === selectedLang;
               return `
                 <button type="button" class="lang-chip-btn ${isSel ? 'selected' : ''}" data-id="${lang.id}" aria-pressed="${isSel}">
@@ -94,6 +104,10 @@ export function renderWelcome(router) {
         lang: 'en-IN',
         rate: 0.94
       });
+    });
+
+    container.querySelector('#welcome-auth-btn')?.addEventListener('click', () => {
+      router.navigate('auth');
     });
 
     container.querySelectorAll('.lang-chip-btn').forEach(btn => {

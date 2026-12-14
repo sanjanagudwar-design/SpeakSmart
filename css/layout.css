@@ -152,21 +152,38 @@
 @media (max-width: 560px) {
   .studio-topbar-inner {
     padding: 0.55rem 0.75rem;
-    gap: 8px;
+    gap: 6px;
   }
   .brand-tagline {
     display: none;
   }
   .brand-logo-svg {
-    width: 38px;
-    height: 29px;
+    width: 36px;
+    height: 27px;
   }
   .brand-wordmark {
-    font-size: 1.15rem;
+    font-size: 1.05rem;
+  }
+  .topbar-controls {
+    gap: 4px;
   }
   .bridge-pill-btn {
-    padding: 0.35rem 0.65rem;
-    min-height: 38px;
+    padding: 0.3rem 0.52rem;
+    min-height: 36px;
+    font-size: 0.72rem;
+    gap: 4px;
+  }
+  .ai-pill-label {
+    display: none;
+  }
+  #topbar-ai-status {
+    padding: 0;
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    min-height: 34px;
+    justify-content: center;
+    gap: 0;
   }
 }
 
