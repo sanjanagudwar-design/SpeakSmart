@@ -8,16 +8,6 @@
 import { APP_CONFIG } from './config.js';
 import { storage } from './storage.js';
 
-export function isPortfolioDemoActive() {
-  if (typeof window === 'undefined') return false;
-  try {
-    const params = new URLSearchParams(window.location.search || '');
-    return params.get('demo') === '1';
-  } catch (e) {
-    return false;
-  }
-}
-
 function isStaticHosting() {
   if (typeof window === 'undefined') return false;
   try {
@@ -75,12 +65,12 @@ class AiService {
   }
 
   /**
-   * Simulated coaching is permitted ONLY when explicitly inside
-   * Portfolio Live Demo (?demo=1) OR explicitly opted-in Offline Practice Mode
-   * when no live Gemini key is configured. Normal mode NEVER fakes AI silently.
+   * Simulated coaching is permitted ONLY when the user explicitly opts into
+   * Offline Practice Mode when no live Gemini key is configured.
+   * Normal mode NEVER fakes AI replies silently.
    */
   async shouldUseDemoSimulator() {
-    if (!isPortfolioDemoActive() && !isOfflinePracticeEnabled()) return false;
+    if (!isOfflinePracticeEnabled()) return false;
     if (Boolean(storage.get().settings.localApiKey)) return false;
     if (this.serverReady === null) {
       await this.checkHealth();
@@ -89,15 +79,13 @@ class AiService {
   }
 
   getSimulationFlags() {
-    const demo = isPortfolioDemoActive();
     return {
-      isDemoSimulated: demo,
-      isOfflineSimulated: !demo && isOfflinePracticeEnabled()
+      isOfflineSimulated: isOfflinePracticeEnabled()
     };
   }
 
   async hasLiveAiConfigured() {
-    if (isPortfolioDemoActive() || isOfflinePracticeEnabled()) return true;
+    if (isOfflinePracticeEnabled()) return true;
     if (Boolean(storage.get().settings.localApiKey)) return true;
     if (this.serverReady === null) {
       await this.checkHealth();
@@ -158,7 +146,7 @@ class AiService {
       if (localKey) {
         return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
       }
-      throw new Error('GitHub Pages hosts static files only (no server AI key). Open Journey > Settings to enter your own Gemini API key, or visit ?demo=1 for the interactive platform tour.');
+      throw new Error('GitHub Pages hosts static files only (no server Gemini API key). Deploy on Netlify with GEMINI_API_KEY, paste your Gemini key in Journey > Settings, or click Practice Offline.');
     }
 
     const headers = {
@@ -192,13 +180,13 @@ class AiService {
         if (localKey) {
           return this.callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig });
         }
-        throw new Error('This deployment has no AI backend server. Open Journey > Settings to add your Gemini API key, or visit ?demo=1 for the guided tour.');
+        throw new Error('This deployment has no AI backend server. Deploy on Netlify with GEMINI_API_KEY, add your Gemini key in Journey > Settings, or click Practice Offline.');
       }
       let errMsg = 'AI is unavailable, try again.';
       try {
         const errJson = await response.json();
         if (errJson.code === 'MISSING_API_KEY') {
-          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify or add your personal key in Journey > Settings.';
+          errMsg = 'AI Key not configured on server. Add GEMINI_API_KEY in Netlify, add your key in Journey > Settings, or click Practice Offline.';
         } else if (errJson.error) {
           errMsg = errJson.error;
         }

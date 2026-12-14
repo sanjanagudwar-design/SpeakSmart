@@ -13,7 +13,7 @@ import { APP_CONFIG } from '../config.js';
 import { storage } from '../storage.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
-import { ai, isPortfolioDemoActive, isOfflinePracticeEnabled } from '../ai.js';
+import { ai, isOfflinePracticeEnabled } from '../ai.js';
 import { ICONS } from '../icons.js';
 import { micMeter } from '../audio-meter.js';
 import {
@@ -169,7 +169,7 @@ export function renderSpeakRoom(router, params = {}) {
       </div>
     ` : '';
 
-    const isOfflineMode = !isPortfolioDemoActive() && isOfflinePracticeEnabled() && !storage.get().settings.localApiKey;
+    const isOfflineMode = isOfflinePracticeEnabled() && !storage.get().settings.localApiKey;
     const offlineBanner = isOfflineMode ? `
       <div class="alert-banner alert-warning" style="justify-content: space-between; align-items: center;">
         <div style="display: flex; align-items: center; gap: 8px;">
@@ -336,7 +336,7 @@ export function renderSpeakRoom(router, params = {}) {
             </div>
             <div style="display: flex; gap: 6px; flex-wrap: wrap; flex-shrink: 0;">
               ${lastFailedMessage && !isMicErr ? `<button type="button" id="retry-ai-btn" class="btn btn-outline btn-sm">${ICONS.refresh} Retry</button>` : ''}
-              ${!isMicErr && !isPortfolioDemoActive() && !isOfflineMode ? `<button type="button" id="enable-offline-btn" class="btn btn-amber btn-sm">Practice Offline</button>` : ''}
+              ${!isMicErr && !isOfflineMode ? `<button type="button" id="enable-offline-btn" class="btn btn-amber btn-sm">Practice Offline</button>` : ''}
               ${isMicErr
                 ? `<button type="button" id="dismiss-err-btn" class="btn btn-outline btn-sm">Dismiss</button>`
                 : `<button type="button" id="open-settings-btn" class="btn btn-navy btn-sm">Setup Key</button>`}
@@ -441,7 +441,7 @@ export function renderSpeakRoom(router, params = {}) {
               <span>Coach Notes (English-to-English)</span>
             </span>
             <div style="display: flex; gap: 6px; align-items: center; flex-wrap: wrap;">
-              ${currentFeedback.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : (currentFeedback.isOfflineSimulated ? `<span class="badge badge-amber">Offline Coach</span>` : '')}
+              ${currentFeedback.isOfflineSimulated ? `<span class="badge badge-amber">Offline Coach</span>` : ''}
               ${lastTurnWpm?.wpm ? `<span class="badge badge-navy">${lastTurnWpm.wpm} WPM &bull; ${escapeHtml(lastTurnWpm.label)}</span>` : ''}
               <span class="badge badge-green">After Your Turn</span>
             </div>
@@ -970,7 +970,7 @@ export function renderSpeakRoom(router, params = {}) {
       }
 
       currentFeedback = aiResponse.feedback
-        ? { ...aiResponse.feedback, isDemoSimulated: Boolean(aiResponse.isDemoSimulated), isOfflineSimulated: Boolean(aiResponse.isOfflineSimulated) }
+        ? { ...aiResponse.feedback, isOfflineSimulated: Boolean(aiResponse.isOfflineSimulated) }
         : null;
 
       if (Array.isArray(currentFeedback?.nicelyDone)) {

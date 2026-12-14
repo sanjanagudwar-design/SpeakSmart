@@ -2,12 +2,11 @@
 
 > **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
 >
-> 🔗 **Live Demo (Video Walkthrough & Platform Tour):** [https://sanjanagudwar-design.github.io/SpeakSmart/demo.html](https://sanjanagudwar-design.github.io/SpeakSmart/demo.html)  
-> 🌐 **Full Platform (Welcome & Sign Up):** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/)  
+> 🌐 **Live Platform:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/) *(requires Gemini key in Settings or Netlify serverless deployment for live AI replies)*  
 > 📄 **Academic White Paper (Zenodo DOI):** [10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) • [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25195138.svg)](https://doi.org/10.5281/zenodo.25195138)
-[![Live Demo](https://img.shields.io/badge/Live%20Demo-Video%20%26%20Tour-12A06B.svg)](https://sanjanagudwar-design.github.io/SpeakSmart/demo.html)
+[![Netlify Status](https://img.shields.io/badge/Deploy-Netlify%20Functions-12A06B.svg)](#live-preview--full-stack-deployment)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)
 [![AI: Gemini Flash](https://img.shields.io/badge/AI-Google%20Gemini%20Flash-F4B63F.svg)](#security--serverless-ai)
@@ -82,16 +81,13 @@ speaksmart/
 │   ├── SpeakSmart-Technical-Whitepaper.html  # Print-ready A4 PDF paper edition
 │   └── SpeakSmart-Technical-Whitepaper.pdf   # Publication-ready White Paper PDF
 ├── WHITEPAPER.md                # IEEE-style Academic Technical White Paper
-├── demo.html                    # Video-style Walkthrough Player & Interactive Tour
 ├── netlify/functions/
-│   └── gemini.js                # Secure Gemini Flash serverless endpoint (/api/gemini)
+│   └── gemini.js                # Secure Gemini Flash + Human Audio TTS serverless endpoint (/api/gemini)
 ├── css/                         # Design tokens, responsive studio layout, components, RTL
 ├── js/
 │   ├── app.js, auth.js, ai.js   # Studio router, multi-account auth, Gemini gateway
-│   ├── demo-player.js           # Automated multi-chapter product video & tour page
-│   ├── demo-tour.js             # Step-by-step tour bar when inspecting via ?demo=1
 │   ├── config.js, storage.js    # Non-exam scenarios, per-user isolated localStorage
-│   ├── micro-ux.js, speech.js   # Visual diff, 5-axis SVG radar, Natural Voice & Web Speech
+│   ├── micro-ux.js, speech.js   # Visual diff, 5-axis SVG radar, Natural Human Audio & Web Speech
 │   └── views/                   # splash, welcome, auth, home, speak-room, interview, sound-lab, wordbook, journey
 └── locales/                     # Locale assets
 ```

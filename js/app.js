@@ -11,8 +11,7 @@ import { i18n } from './i18n.js';
 import { ICONS } from './icons.js';
 import { speech } from './speech.js';
 import { micMeter } from './audio-meter.js';
-import { ai, isPortfolioDemoActive, isOfflinePracticeEnabled } from './ai.js';
-import { renderDemoTourBanner } from './demo-tour.js';
+import { ai, isOfflinePracticeEnabled } from './ai.js';
 import { escapeHtml, renderFooter } from './micro-ux.js';
 
 import { renderSplash } from './views/splash.js';
@@ -147,7 +146,7 @@ class AppRouter {
           <div class="topbar-controls">
             <button type="button" class="bridge-pill-btn" id="topbar-ai-status" title="AI connection status" style="border-color: ${this.aiHealth.ready ? 'var(--color-green-soft)' : '#f7dfa6'}; background: ${this.aiHealth.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)'}; color: ${this.aiHealth.ready ? 'var(--color-green-hover)' : '#8f5c04'};">
               <span style="width: 8px; height: 8px; border-radius: 50%; background: ${this.aiHealth.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span>
-              <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key'))}</span>
+              <span class="ai-pill-label">${this.aiHealth.ready ? 'AI Ready' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key')}</span>
             </button>
 
             <div class="topbar-dropdown-wrap" id="topbar-account-wrap">
@@ -180,7 +179,6 @@ class AppRouter {
 
       <!-- Main Stage + Footer -->
       <div class="main-wrapper">
-        <div id="demo-tour-mount"></div>
         <main class="main-content" id="view-content-mount"></main>
       </div>
 
@@ -194,19 +192,6 @@ class AppRouter {
         `).join('')}
       </nav>
     `;
-
-    const tourMount = layout.querySelector('#demo-tour-mount');
-    if (tourMount && isPortfolioDemoActive()) {
-      tourMount.appendChild(renderDemoTourBanner(this, {
-        onExitDemo: () => {
-          storage.exitDemoScope();
-          if (window.history?.replaceState) {
-            window.history.replaceState(null, '', `${window.location.pathname}#/welcome`);
-          }
-          this.navigate('welcome', false);
-        }
-      }));
-    }
 
     const mount = layout.querySelector('#view-content-mount');
     const viewDom = this.routes[this.currentRoute](this, this.routeParams);
@@ -287,15 +272,6 @@ class AppRouter {
 }
 
 async function bootstrap() {
-  const urlParams = new URLSearchParams(window.location.search || '');
-  const demoRequested = urlParams.get('demo') === '1';
-  if (demoRequested) {
-    storage.enableDemoScope();
-  } else {
-    storage.exitDemoScope();
-    try { sessionStorage.removeItem('SPEAKSMART_DEMO_TOUR_HIDDEN'); } catch (e) { /* ignore */ }
-  }
-
   await i18n.init();
   const savedVoice = storage.get().settings.preferredVoiceURI;
   if (savedVoice) speech.setPreferredVoiceURI(savedVoice);
@@ -308,7 +284,7 @@ async function bootstrap() {
         btn.style.borderColor = health.ready ? 'var(--color-green-soft)' : '#f7dfa6';
         btn.style.background = health.ready ? 'var(--color-green-light)' : 'var(--color-amber-light)';
         btn.style.color = health.ready ? 'var(--color-green-hover)' : '#8f5c04';
-        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${health.ready ? 'AI Ready' : (isPortfolioDemoActive() ? 'Demo Mode' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key'))}</span>`;
+        btn.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${health.ready ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${health.ready ? 'AI Ready' : (isOfflinePracticeEnabled() ? 'Offline Mode' : 'AI Key')}</span>`;
       }
     }
   });
@@ -316,8 +292,6 @@ async function bootstrap() {
   const initialHash = window.location.hash.replace('#/', '').trim();
   if (initialHash && router.routes[initialHash]) {
     router.navigate(initialHash, false);
-  } else if (demoRequested) {
-    router.navigate('home', false);
   } else {
     router.navigate('splash', false);
   }

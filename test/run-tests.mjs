@@ -275,67 +275,7 @@ await test('ai.coachMinimalTurn requests brief 1-sentence interview prompt and p
   }
 });
 
-await test('Portfolio Demo scope isolates data and enables labeled demo previews only when ?demo=1/session is active', async () => {
-  const { storage } = await import('../js/storage.js');
-  const { ai, isPortfolioDemoActive } = await import('../js/ai.js');
-
-  const sessionMap = new Map();
-  const prevWindow = globalThis.window;
-  const prevSessionStorage = globalThis.sessionStorage;
-  const origFetch = globalThis.fetch;
-
-  const mockSessionStorage = {
-    getItem: k => (sessionMap.has(k) ? sessionMap.get(k) : null),
-    setItem: (k, v) => sessionMap.set(k, String(v)),
-    removeItem: k => sessionMap.delete(k)
-  };
-  globalThis.sessionStorage = mockSessionStorage;
-  globalThis.window = {
-    location: { search: '' },
-    sessionStorage: mockSessionStorage
-  };
-  globalThis.fetch = async () => ({
-    ok: false,
-    status: 401,
-    async json() {
-      return { code: 'MISSING_API_KEY', error: 'Missing key' };
-    }
-  });
-
-  try {
-    // 1. Seed a real guest word before entering demo
-    storage.addVocabularyWord({ word: 'Persevere', meaning: 'Keep trying steadily.', example: 'We persevere daily.' });
-    assert.equal(isPortfolioDemoActive(), false);
-
-    // Normal mode must NEVER silently return simulated replies
-    ai.serverReady = false;
-    await assert.rejects(() => ai.coachEnglishTurn({ userMessage: 'Hello coach' }));
-
-    // 2. Activate Portfolio Demo strictly via ?demo=1 query
-    globalThis.window.location.search = '?demo=1';
-    storage.enableDemoScope();
-    assert.equal(isPortfolioDemoActive(), true);
-    assert.equal(storage.get().profile.name, 'Demo Visitor');
-    assert.ok(storage.get().stats.streak >= 5);
-
-    const demoReply = await ai.coachEnglishTurn({ userMessage: 'I prepared my project demo for recruiters.' });
-    assert.equal(demoReply.isDemoSimulated, true);
-    assert.ok(demoReply.reply && demoReply.feedback?.vocabWord?.word);
-
-    // 3. Normal URL (without ?demo=1) + Exit Demo cleanly restores normal storage
-    globalThis.window.location.search = '';
-    storage.exitDemoScope();
-    assert.equal(isPortfolioDemoActive(), false);
-    assert.ok(storage.get().vocabulary.some(v => v.word === 'Persevere'));
-  } finally {
-    globalThis.window = prevWindow;
-    globalThis.sessionStorage = prevSessionStorage;
-    globalThis.fetch = origFetch;
-    ai.serverReady = null;
-  }
-});
-
-await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user localApiKey to Gemini REST, and supports demo transcribeAudio', async () => {
+await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user localApiKey to Gemini REST, and enforces explicit Offline Mode', async () => {
   const { storage } = await import('../js/storage.js');
   const { ai } = await import('../js/ai.js');
 
@@ -356,10 +296,8 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
   };
 
   let fetchedUrls = [];
-  let fetchedHeaders = null;
-  globalThis.fetch = async (url, opts = {}) => {
+  globalThis.fetch = async (url) => {
     fetchedUrls.push(String(url));
-    fetchedHeaders = opts.headers || null;
     return {
       ok: true,
       async json() {
@@ -387,13 +325,13 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
 
   try {
     // 1. No /api/gemini GET request should fire on github.io
-    storage.update(d => { d.settings.localApiKey = ''; });
+    storage.update(d => { d.settings.localApiKey = ''; d.settings.offlineMode = false; });
     const health = await ai.checkHealth();
     assert.equal(health.ready, false);
     assert.equal(health.staticHost, true);
     assert.equal(fetchedUrls.length, 0);
 
-    // 2. Without local key and outside demo mode, reject with clear message
+    // 2. Without local key and outside Offline Mode, reject with clear message (never silent canned AI)
     await assert.rejects(() => ai.coachEnglishTurn({ userMessage: 'Hello' }), /GitHub Pages/);
 
     // 3. With user-provided localApiKey, route straight to generativelanguage.googleapis.com?key=...
@@ -409,19 +347,13 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
     });
     const offlineRes = await ai.coachEnglishTurn({ userMessage: 'Hello offline coach' });
     assert.equal(offlineRes.isOfflineSimulated, true);
-    assert.equal(offlineRes.isDemoSimulated, false);
-    storage.update(d => { d.settings.offlineMode = false; });
 
-    // 5. Inside Demo Mode (?demo=1), transcribeAudio works without calling network
-    storage.update(d => { d.settings.localApiKey = ''; });
-    globalThis.window.location.search = '?demo=1';
-    storage.enableDemoScope();
     fetchedUrls = [];
-    const transcript = await ai.transcribeAudio(null);
-    assert.ok(transcript.length > 10);
+    const offlineTranscript = await ai.transcribeAudio(null);
+    assert.ok(offlineTranscript.length > 10);
     assert.equal(fetchedUrls.length, 0);
-    globalThis.window.location.search = '';
-    storage.exitDemoScope();
+
+    storage.update(d => { d.settings.offlineMode = false; });
   } finally {
     storage.update(d => {
       d.settings.localApiKey = '';
@@ -434,22 +366,7 @@ await test('Static hosting (GitHub Pages) skips /api/gemini 404, routes user loc
   }
 });
 
-await test('Video Walkthrough page (demo.html), 6-step Tour, and Natural Human Voice ranking work cleanly', async () => {
-  assert.ok(fs.existsSync('demo.html'), 'Missing demo.html video tour page');
-
-  const { DEMO_CHAPTERS } = await import('../js/demo-player.js');
-  assert.equal(DEMO_CHAPTERS.length, 6);
-  assert.deepEqual(
-    DEMO_CHAPTERS.map(c => c.route),
-    ['home', 'speak', 'interview', 'sound-lab', 'wordbook', 'journey']
-  );
-
-  const { TOUR_STEPS } = await import('../js/demo-tour.js');
-  assert.equal(TOUR_STEPS.length, 6);
-  assert.deepEqual(
-    TOUR_STEPS.map(s => s.route),
-    ['home', 'speak', 'interview', 'sound-lab', 'wordbook', 'journey']
-  );
+await test('Natural Human Voice ranking, PCM-to-WAV synthesis, and Gemini AUDIO TTS proxy work cleanly', async () => {
 
   const { speech, pcm16Base64ToWavBytes } = await import('../js/speech.js');
   const neuralVoice = { name: 'Microsoft Neerja Online (Natural) - English (India)', lang: 'en-IN', localService: false };

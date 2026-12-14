@@ -11,7 +11,7 @@ import { storage } from '../storage.js';
 import { auth } from '../auth.js';
 import { i18n } from '../i18n.js';
 import { speech } from '../speech.js';
-import { ai, isPortfolioDemoActive, isOfflinePracticeEnabled } from '../ai.js';
+import { ai, isOfflinePracticeEnabled } from '../ai.js';
 import { ICONS } from '../icons.js';
 import { escapeHtml, renderSkillRadarSvg } from '../micro-ux.js';
 
@@ -258,7 +258,7 @@ export function renderJourney(router, params = {}) {
               <span>${ICONS.alert}</span>
               <div><strong>AI is unavailable, try again.</strong> ${escapeHtml(doubtError)}</div>
             </div>
-            ${!isPortfolioDemoActive() && !isOfflinePracticeEnabled() ? `
+            ${!isOfflinePracticeEnabled() ? `
               <button type="button" id="doubt-offline-btn" class="btn btn-amber btn-sm">Practice Offline</button>
             ` : ''}
           </div>
@@ -268,7 +268,7 @@ export function renderJourney(router, params = {}) {
           <div class="card" style="border-inline-start: 4px solid var(--color-green);">
             <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; margin-bottom: 8px;">
               <div style="font-weight: 700; color: var(--color-navy);">"${escapeHtml(item.q)}"</div>
-              ${item.a?.isDemoSimulated ? `<span class="badge badge-amber">Demo Preview</span>` : (item.a?.isOfflineSimulated ? `<span class="badge badge-amber">Offline Coach</span>` : '')}
+              ${item.a?.isOfflineSimulated ? `<span class="badge badge-amber">Offline Coach</span>` : ''}
             </div>
             <p style="color: var(--color-navy); margin-bottom: var(--space-3);">${escapeHtml(item.a.directAnswer)}</p>
             ${(item.a.englishExamples || []).map(ex => `

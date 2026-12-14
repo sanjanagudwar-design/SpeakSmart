@@ -64,27 +64,10 @@ class AuthManager {
   }
 
   getCurrentUser() {
-    if (this.isDemoActive()) {
-      return {
-        id: 'demo_visitor',
-        name: 'Demo Visitor',
-        email: 'demo@speaksmart.app',
-        nativeLanguage: 'en'
-      };
-    }
     const store = this.readStore();
     if (!store.currentUserId) return null;
     const acc = store.accounts.find(a => a.id === store.currentUserId);
     return safeUser(acc);
-  }
-
-  isDemoActive() {
-    try {
-      if (typeof window !== 'undefined') {
-        return new URLSearchParams(window.location.search || '').get('demo') === '1';
-      }
-    } catch (e) { /* ignore */ }
-    return false;
   }
 
   listSavedAccounts() {
