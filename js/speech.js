@@ -127,6 +127,14 @@ class SpeechEngine {
       window.speechSynthesis.cancel();
     }
 
+    if (typeof window !== 'undefined' && window.isSecureContext === false) {
+      onError?.({
+        error: 'insecure_context',
+        message: 'Microphone requires HTTPS or http://localhost:3000. Please open SpeakSmart using localhost or the HTTPS site link.'
+      });
+      return;
+    }
+
     if (!this.hasRecognition && !this.hasMediaRecorder) {
       onError?.({
         error: 'unsupported',
@@ -211,7 +219,7 @@ class SpeechEngine {
       hadError = true;
       let msg = `Microphone error (${event.error}).`;
       if (event.error === 'not-allowed' || event.error === 'permission-denied') {
-        msg = 'Microphone permission was denied. Click the lock/site-settings icon in your browser address bar to allow Microphone.';
+        msg = 'Microphone permission was denied in this browser tab. If you are inside an IDE/preview pane, open http://localhost:3000 or https://sanjanagudwar-design.github.io/SpeakSmart/ directly in Google Chrome or Microsoft Edge, then click the site-settings icon left of the URL bar and set Microphone to Allow.';
       } else if (event.error === 'no-speech') {
         msg = 'No speech was heard. Hold the mic slightly closer and speak clearly, or type below.';
       } else if (event.error === 'audio-capture') {
@@ -314,7 +322,7 @@ class SpeechEngine {
       this.activeMode = null;
       let msg = 'Could not access microphone.';
       if (err.name === 'NotAllowedError' || err.name === 'PermissionDeniedError') {
-        msg = 'Microphone permission was denied. Allow Microphone in your browser settings and try again.';
+        msg = 'Microphone permission was denied in this browser tab. Open SpeakSmart directly in Google Chrome or Microsoft Edge (not an embedded preview tab) and click Allow on the microphone prompt.';
       } else if (err.name === 'NotFoundError' || err.name === 'DevicesNotFoundError') {
         msg = 'No microphone device found on this computer.';
       }
