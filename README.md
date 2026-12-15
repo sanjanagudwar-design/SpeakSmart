@@ -2,11 +2,11 @@
 
 > **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
 >
-> 🌐 **Live Platform:** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/) *(requires Gemini key in Settings or Netlify serverless deployment for live AI replies)*  
+> 🌐 **Live App (Full-Stack Netlify + Live AI):** [https://speaksmart-coach.netlify.app/](https://speaksmart-coach.netlify.app/)  
 > 📄 **Academic White Paper (Zenodo DOI):** [10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) • [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf)
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25195138.svg)](https://doi.org/10.5281/zenodo.25195138)
-[![Netlify Status](https://img.shields.io/badge/Deploy-Netlify%20Functions-12A06B.svg)](#live-preview--full-stack-deployment)
+[![Live App](https://img.shields.io/badge/Live%20Site-Netlify%20Full--Stack-12A06B.svg)](https://speaksmart-coach.netlify.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)
 [![AI: Gemini Flash](https://img.shields.io/badge/AI-Google%20Gemini%20Flash-F4B63F.svg)](#security--serverless-ai)
@@ -154,10 +154,11 @@ speaksmart/
 
 ---
 
-## 🚀 Live Preview & Full-Stack Deployment
+## 🚀 Live App & Full-Stack Deployment
 
-- **GitHub Pages (Live UI Preview):** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/) hosts the static PWA frontend (`Welcome`, `Login/Signup`, `Home Hub`, `5-Skill Radar`, `Sound Lab` voice capture/replay, `Wordbook`, and `Journey`).
-- **Netlify (Full-Stack with Serverless AI):**
+- **Netlify (Primary Live App with Serverless AI & Human Audio):** [https://speaksmart-coach.netlify.app/](https://speaksmart-coach.netlify.app/) runs the complete frontend + `/api/gemini` serverless proxy (`gemini-3.5-flash-lite` + `gemini-3.8-flash-lite-tts` audio).
+- **GitHub Pages (Static UI Mirror):** [https://sanjanagudwar-design.github.io/SpeakSmart/](https://sanjanagudwar-design.github.io/SpeakSmart/) hosts the static PWA shell (requires entering your own Gemini key in **Journey → Settings** or using **Practice Offline**).
+- **Deploy Your Own Netlify Instance:**
   1. Connect this repository in Netlify (**Add new site → Import an existing project**).
   2. Add Environment Variables under **Site configuration → Environment variables**:
      - `GEMINI_API_KEY` = your Google Gemini API key
