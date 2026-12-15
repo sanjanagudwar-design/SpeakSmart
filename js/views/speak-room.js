@@ -674,8 +674,12 @@ export function renderSpeakRoom(router, params = {}) {
     container.querySelector('#exit-offline-btn')?.addEventListener('click', () => {
       storage.update(d => { d.settings.offlineMode = false; });
       const topPill = document.getElementById('topbar-ai-status');
+      const liveReady = Boolean(storage.get().settings.localApiKey || ai.serverReady);
       if (topPill) {
-        topPill.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: var(--color-amber);"></span><span class="ai-pill-label">AI Key</span>`;
+        topPill.style.borderColor = liveReady ? 'var(--color-green-soft)' : '#f7dfa6';
+        topPill.style.background = liveReady ? 'var(--color-green-light)' : 'var(--color-amber-light)';
+        topPill.style.color = liveReady ? 'var(--color-green-hover)' : '#8f5c04';
+        topPill.innerHTML = `<span style="width: 8px; height: 8px; border-radius: 50%; background: ${liveReady ? 'var(--color-green)' : 'var(--color-amber)'};"></span><span class="ai-pill-label">${liveReady ? 'AI Ready' : 'AI Key'}</span>`;
       }
       renderDom();
     });

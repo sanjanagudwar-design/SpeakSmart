@@ -40,7 +40,7 @@ class AiService {
       return {
         ready: hasLocalKey,
         source: hasLocalKey ? 'local' : 'none',
-        model: 'gemini-2.5-flash',
+        model: 'gemini-3.5-flash-lite',
         staticHost: true
       };
     }
@@ -95,7 +95,7 @@ class AiService {
 
   async callGeminiDirectWithUserKey({ localKey, contents, systemInstruction, generationConfig }) {
     const cleanKey = encodeURIComponent(String(localKey || '').trim());
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${cleanKey}`;
+    const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent?key=${cleanKey}`;
     let res;
     try {
       res = await fetch(url, {
@@ -108,8 +108,7 @@ class AiService {
           systemInstruction: systemInstruction ? { parts: [{ text: systemInstruction }] } : undefined,
           generationConfig: {
             ...generationConfig,
-            maxOutputTokens: 4096,
-            thinkingConfig: { thinkingBudget: 0 }
+            maxOutputTokens: 4096
           }
         })
       });
@@ -135,8 +134,7 @@ class AiService {
     const localKey = storage.get().settings.localApiKey;
     const generationConfig = {
       temperature,
-      maxOutputTokens: 4096,
-      thinkingConfig: { thinkingBudget: 0 }
+      maxOutputTokens: 4096
     };
     if (responseMimeType) {
       generationConfig.responseMimeType = responseMimeType;
@@ -569,7 +567,7 @@ Return ONLY valid JSON:
     };
 
     if (localKey && (isStaticHosting() || this.serverReady !== true)) {
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(localKey)}`;
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash-lite-tts:generateContent?key=${encodeURIComponent(localKey)}`;
       const res = await fetch(url, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

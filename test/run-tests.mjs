@@ -390,7 +390,7 @@ await test('Natural Human Voice ranking, PCM-to-WAV synthesis, and Gemini AUDIO 
   // Verify serverless gemini handler forwards AUDIO TTS requests cleanly
   const prevGeminiFetch = globalThis.fetch;
   globalThis.fetch = async (url) => {
-    assert.ok(String(url).includes('gemini-2.5-flash-preview-tts'));
+    assert.ok(String(url).includes('gemini-3.8-flash-lite-tts'));
     return {
       ok: true,
       async json() {

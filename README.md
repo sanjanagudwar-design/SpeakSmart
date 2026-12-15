@@ -129,7 +129,7 @@ speaksmart/
 - **No Client-Exposed Secrets:** All AI requests route through `/api/gemini` (`netlify/functions/gemini.js`).
 - **Environment Configuration:**
   - `GEMINI_API_KEY`: Your Google Gemini API key (held server-side).
-  - `GEMINI_MODEL`: Supported Gemini Flash model (defaults to `gemini-2.5-flash`).
+  - `GEMINI_MODEL`: Supported Gemini Flash model (defaults to `gemini-3.5-flash-lite`; TTS uses `gemini-3.8-flash-lite-tts`).
   - `ALLOWED_ORIGIN`: Optional CORS origin restriction for production (defaults to `*`).
 - **Honest Error States:** Never swaps in fake canned AI responses when offline or unconfigured—always displays a clear retryable notice.
 
@@ -161,7 +161,7 @@ speaksmart/
   1. Connect this repository in Netlify (**Add new site → Import an existing project**).
   2. Add Environment Variables under **Site configuration → Environment variables**:
      - `GEMINI_API_KEY` = your Google Gemini API key
-     - `GEMINI_MODEL` = `gemini-2.5-flash`
+     - `GEMINI_MODEL` = `gemini-3.5-flash-lite`
   3. Deploy — `netlify.toml` publishes `.` and maps `/api/gemini` to `/.netlify/functions/gemini`.
 
 ---

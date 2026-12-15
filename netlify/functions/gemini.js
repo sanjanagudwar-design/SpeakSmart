@@ -21,7 +21,7 @@ export async function handler(event, context) {
   }
 
   if (event.httpMethod === 'GET') {
-    const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
     return {
       statusCode: 200,
       headers,
@@ -58,7 +58,10 @@ export async function handler(event, context) {
     const body = JSON.parse(event.body || '{}');
     const { contents, systemInstruction, generationConfig } = body;
     const isTtsRequest = Boolean(generationConfig?.responseModalities?.includes('AUDIO'));
-    const model = isTtsRequest ? 'gemini-2.5-flash-preview-tts' : (process.env.GEMINI_MODEL || 'gemini-2.5-flash');
+    const configuredModel = process.env.GEMINI_MODEL && process.env.GEMINI_MODEL !== 'gemini-2.5-flash'
+      ? process.env.GEMINI_MODEL
+      : 'gemini-3.5-flash-lite';
+    const model = isTtsRequest ? 'gemini-3.8-flash-lite-tts' : configuredModel;
 
     if (!contents) {
       return {
@@ -77,7 +80,6 @@ export async function handler(event, context) {
         : {
             temperature: 0.7,
             maxOutputTokens: 4096,
-            thinkingConfig: { thinkingBudget: 0 },
             ...(generationConfig || {})
           }
     };
