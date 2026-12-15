@@ -434,17 +434,13 @@ export function renderSoundLab() {
       onStart: (mode) => {
         isListening = true;
         applyLabListeningUi(true, mode === 'recorder' ? 'Recording... tap Stop when done' : 'Listening... speak the sentence aloud');
-        const startMeter = () => micMeter.start((level, bands) => {
-          container.querySelectorAll('#lab-waveform .wave-bar').forEach((bar, i) => {
-            bar.style.height = `${Math.round(6 + (bands[i] || level) * 20)}px`;
-            bar.style.backgroundColor = 'var(--color-danger)';
-          });
-        }, mode === 'recorder' ? speech.mediaStream : null);
-
         if (mode === 'recorder' && speech.mediaStream) {
-          startMeter();
-        } else {
-          setTimeout(() => { if (isListening) startMeter(); }, 150);
+          micMeter.start((level, bands) => {
+            container.querySelectorAll('#lab-waveform .wave-bar').forEach((bar, i) => {
+              bar.style.height = `${Math.round(6 + (bands[i] || level) * 20)}px`;
+              bar.style.backgroundColor = 'var(--color-danger)';
+            });
+          }, speech.mediaStream);
         }
       },
       onInterim: (interim) => {

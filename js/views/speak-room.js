@@ -829,10 +829,6 @@ export function renderSpeakRoom(router, params = {}) {
         applyListeningUiState(true, mode === 'recorder' ? 'Recording voice... tap Stop when done' : 'Listening... speak naturally');
         if (mode === 'recorder' && speech.mediaStream) {
           startAcousticMeter(speech.mediaStream);
-        } else {
-          setTimeout(() => {
-            if (isListening) startAcousticMeter();
-          }, 150);
         }
       },
       onInterim: (interim) => {
