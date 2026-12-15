@@ -645,11 +645,14 @@ Return ONLY valid JSON:
     const clean = this.stripDemoContextPrefix(userMessage);
     const lower = clean.toLowerCase();
     const turnCount = history.filter(m => m.sender === 'user').length;
+    const loweredFirst = clean.startsWith('I ') || clean === 'I'
+      ? clean
+      : `${clean.charAt(0).toLowerCase()}${clean.slice(1)}`;
 
     let reply = "That's a very clear point! How did you decide on that approach, and what stood out most to you?";
     let correction = "Good sentence structure! Keep verbs in consistent tense throughout the thought.";
     let betterSentence = clean.length > 10
-      ? `Overall, ${clean.charAt(0).toLowerCase() + clean.slice(1).replace(/[.!?]*$/, '')}, which helped us deliver smoothly.`
+      ? `Overall, ${loweredFirst.replace(/[.!?]*$/, '')}, which helped us deliver smoothly.`
       : 'Overall, I handled the situation calmly and focused on clear communication.';
     let vocabWord = {
       word: 'Articulate',
@@ -658,7 +661,27 @@ Return ONLY valid JSON:
       example: 'She was able to articulate her solution during the stand-up call.'
     };
 
-    if (/(interview|job|role|project|team|work|manager|office|client)/.test(lower)) {
+    if (/(audible|hear me|can you hear)/.test(lower)) {
+      reply = "Yes, I hear you loud and clear! Tell me how your day has been going or what topic you want to practice today.";
+      correction = 'Nice quick audio check! For polished workplace calls, you can also ask: "Am I audible clearly?"';
+      betterSentence = 'Hello, am I coming through clearly on your end?';
+      vocabWord = {
+        word: 'Audible',
+        meaning: 'Loud and clear enough to be heard easily.',
+        nativeMeaning: 'Clearly heard',
+        example: 'Please let me know if my voice is audible before I start the demo.'
+      };
+    } else if (/^(hi|hello|hey|good morning|good afternoon|good evening)\b/.test(lower) || /(speak with me|talk with me|how are you)/.test(lower)) {
+      reply = "Hello! Great to speak with you. I'm ready to practice—tell me in 2 sentences what you're working on or preparing for today.";
+      correction = 'Warm opening! Adding a specific topic right after your greeting keeps conversations flowing effortlessly.';
+      betterSentence = "Hello! I'd love to practice a quick everyday conversation with you.";
+      vocabWord = {
+        word: 'Engage',
+        meaning: 'To actively start and sustain an interesting conversation.',
+        nativeMeaning: 'Connect actively',
+        example: 'Asking a follow-up question helps you engage listeners right away.'
+      };
+    } else if (/(interview|job|role|project|team|work|manager|office|client)/.test(lower)) {
       reply = "Strong real-world example! What measurable result or feedback did your team get after that?";
       vocabWord = {
         word: 'Ownership',

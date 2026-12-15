@@ -466,10 +466,12 @@
   border-radius: var(--radius-md);
   display: flex;
   align-items: flex-start;
+  flex-wrap: wrap;
   gap: var(--space-3);
   font-size: var(--text-sm);
   font-weight: 500;
   line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .alert-warning { background-color: var(--color-amber-light); border: 1px solid #f7d996; color: #7b4a04; }
