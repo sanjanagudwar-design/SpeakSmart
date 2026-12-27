@@ -1,16 +1,31 @@
 # SpeakSmart 🎙️
 
-> **Your AI English coach** — A voice-first English-to-English speaking studio for daily fluency, crisp pronunciation, realistic mock interviews, and trackable speaking readiness.
+> **Voice-First AI English Coach & Mock Interview Studio** — Built by **Sanjana Gudwar** to help learners build real-world English fluency directly **English-to-English**, with live conversational coaching, realistic minimal-speech mock interviews, pronunciation clarity drills, and a 5-skill readiness radar.
 >
 > 🌐 **Live App (Full-Stack Netlify + Live AI):** [https://speaksmart-coach.netlify.app/](https://speaksmart-coach.netlify.app/)  
-> 📄 **Academic White Paper (Zenodo DOI):** [10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) • [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf)
+> 📄 **Academic White Paper (Zenodo DOI):** [10.5281/zenodo.25609116](https://doi.org/10.5281/zenodo.25609116) • [Read WHITEPAPER.md](./WHITEPAPER.md) • [Download PDF](./docs/SpeakSmart-Technical-Whitepaper.pdf)
 
-[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25195138.svg)](https://doi.org/10.5281/zenodo.25195138)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25609116.svg)](https://doi.org/10.5281/zenodo.25609116)
 [![Live App](https://img.shields.io/badge/Live%20Site-Netlify%20Full--Stack-12A06B.svg)](https://speaksmart-coach.netlify.app/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-0B2545.svg)](./LICENSE)
 [![Stack: Vanilla ESM](https://img.shields.io/badge/Stack-HTML%20%2F%20CSS%20%2F%20ES%20Modules-0B2545.svg)](#architecture)
 [![AI: Gemini Flash](https://img.shields.io/badge/AI-Google%20Gemini%20Flash-F4B63F.svg)](#security--serverless-ai)
 [![PWA Ready](https://img.shields.io/badge/PWA-Installable-12A06B.svg)](#architecture)
+
+---
+
+## 📖 About SpeakSmart
+
+**SpeakSmart** is a zero-dependency, privacy-first progressive web app (PWA) designed to help students, job seekers, and professionals speak English more naturally and confidently—without mental translation lag.
+
+Instead of passive grammar quizzes, SpeakSmart gives learners a quiet, structured voice studio powered by **Google Gemini Flash** (with hedged multi-model fallback and fast ~1s conversational replies) plus resilient **Web Speech API** + **MediaRecorder** audio capture. All personal profiles, vocabulary decks, streaks, and self-recorded voice replays stay private inside the browser.
+
+**Key Highlights:**
+- **English-to-English Immersion:** Trains real speaking flow across everyday conversations, workplace standups, and HR/technical interviews.
+- **Minimal-Speaking Mock Interviews:** The AI interviewer speaks ≤ 16 words per turn so *you* do 85%+ of the talking, collecting coaching notes silently until your Session Receipt.
+- **Deterministic Voice & Clarity Analytics:** Instant WPM pace feedback, inline LCS visual grammar diffs, blended phonetic clarity scoring, and a 5-axis SVG Skill Readiness Radar.
+- **Fast, Private & Installable:** Pure HTML/CSS/ES Modules with offline PWA caching, multi-account local isolation, and zero client-exposed API secrets.
+- **Created by:** **Sanjana Gudwar** ([GitHub](https://github.com/sanjanagudwar-design) • Published on [Zenodo](https://doi.org/10.5281/zenodo.25609116))
 
 ---
 
@@ -98,7 +113,7 @@ speaksmart/
 
 **Title:** *SpeakSmart: A Zero-Dependency, Privacy-First Voice Architecture for English Fluency, Minimalist Mock Interviews, and Pronunciation Analytics*  
 **Author:** **Sanjana Gudwar** (`sanjanagudwar@gmail.com`)  
-**Published DOI:** [https://doi.org/10.5281/zenodo.25195138](https://doi.org/10.5281/zenodo.25195138) (Concept DOI: `10.5281/zenodo.25195137`)
+**Published DOI:** [https://doi.org/10.5281/zenodo.25609116](https://doi.org/10.5281/zenodo.25609116)
 
 - **Read Markdown Edition:** [WHITEPAPER.md](./WHITEPAPER.md)
 - **Download Official PDF:** [docs/SpeakSmart-Technical-Whitepaper.pdf](./docs/SpeakSmart-Technical-Whitepaper.pdf)
@@ -117,8 +132,8 @@ speaksmart/
   month        = dec,
   year         = 2026,
   publisher    = {Zenodo},
-  doi          = {10.5281/zenodo.25195138},
-  url          = {https://doi.org/10.5281/zenodo.25195138}
+  doi          = {10.5281/zenodo.25609116},
+  url          = {https://doi.org/10.5281/zenodo.25609116}
 }
 ```
 
