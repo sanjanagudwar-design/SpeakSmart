@@ -1,5 +1,11 @@
 # SpeakSmart — Changelog & Milestone Updates
 
+## [2.2.1] - 2026-12-27
+### Documentation, White Paper & Repository Polish
+- **About SpeakSmart & README Refresh**: Added a dedicated **About SpeakSmart** section, refined top-level description, creator attribution (**Sanjana Gudwar**), and updated the GitHub repository metadata & homepage link.
+- **Updated Academic White Paper DOI**: Synced Zenodo DOI badges, links, and BibTeX citation in `README.md` to **`10.5281/zenodo.25609116`** matching `SpeakSmart_White_Paper.pdf`.
+- **Contributor Guide**: Added `CONTRIBUTING.md` with local development, testing (`npm test`), and pull request guidelines.
+
 ## [2.3.0] - 2026-12-14
 ### Portfolio & Resume Live Demo Mode (`?demo=1`)
 - **Zero-Friction Live Demo Entry (`?demo=1`)**: Added instant **Interactive Portfolio Demo** support (`https://sanjanagudwar-design.github.io/SpeakSmart/?demo=1`) plus **Live Demo** buttons on both Welcome (`#/welcome`) and Auth (`#/auth`) screens so reviewers and recruiters can explore SpeakSmart with zero sign-up or API key setup.
